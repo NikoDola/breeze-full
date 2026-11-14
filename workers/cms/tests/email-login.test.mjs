@@ -40,19 +40,36 @@ test("concurrent verification consumes a code exactly once", async t => {
   assert.equal((await s.db.prepare("SELECT COUNT(*) AS count FROM cms_email_login_challenges WHERE status = 'consumed'").first()).count, 1);
 });
 
-test("five failures lock source and inbox for a fixed hour across resends and different IPs", async t => {
+test("five failures lock source and browser for a fixed hour across resends and different IPs", async t => {
   const s = await setup(t), now = 2000000000, value = challenge();
   await s.start(value, now); await s.complete(value);
   const wrong = { ...value, codeHash: hash() };
   for (let i = 0; i < 4; i++) assert.equal((await s.verify(wrong, now+i)).retryAfter, 0);
   assert.equal((await s.verify(wrong, now+4)).retryAfter, 3600);
   assert.deepEqual(await s.verify(value, now+5), { allowed: false, retryAfter: 3599 });
-  assert.equal((await s.verify({ ...value, sourceKey: hash() }, now+6)).retryAfter, 3598, "changing source cannot bypass the inbox lock");
+  assert.equal((await s.verify({ ...value, sourceKey: hash() }, now+6)).retryAfter, 3598, "changing source cannot bypass the browser lock");
   assert.equal((await s.start(challenge({ sourceKey: value.sourceKey }), now+65)).accepted, false, "source stays locked for other inboxes");
-  assert.equal((await s.start(challenge({ emailKey: value.emailKey }), now+66)).accepted, false);
+  assert.equal((await s.start(challenge({ emailKey: value.emailKey, bindingHash: value.bindingHash }), now+66)).accepted, false);
+  assert.equal((await s.start(challenge({ emailKey: value.emailKey }), now+66)).accepted, true, "another browser is not locked out");
   assert.equal((await s.verify(value, now+3603)).retryAfter, 1);
   assert.equal((await s.start(challenge({ sourceKey: value.sourceKey, emailKey: value.emailKey }), now+3604)).accepted, true);
   assert.equal((await s.verify(value, now+3604)).allowed, false, "the old code has expired while locked");
+});
+
+test("unbound guesses and a malicious real challenge cannot lock another browser's correct code", async t => {
+  const s = await setup(t), now = 2000000000, victim = challenge();
+  await s.start(victim, now); await s.complete(victim);
+  const attacker = challenge({ emailKey: victim.emailKey });
+  for (let i = 0; i < 5; i++) await s.verify(attacker, now+i);
+  assert.equal((await s.db.prepare("SELECT COUNT(*) AS n FROM cms_login_attempts WHERE source_key LIKE '%:browser:%'").first()).n, 0);
+  assert.equal((await s.verify(victim, now+5)).allowed, true);
+
+  const anotherVictim = challenge({ emailKey: victim.emailKey });
+  await s.start(anotherVictim, now+60); await s.complete(anotherVictim);
+  const realAttacker = challenge({ emailKey: victim.emailKey });
+  await s.start(realAttacker, now+120); await s.complete(realAttacker);
+  for (let i = 0; i < 5; i++) await s.verify({ ...realAttacker, codeHash: hash() }, now+121+i);
+  assert.equal((await s.verify(anotherVictim, now+126)).allowed, true);
 });
 
 test("resend cooldown and hourly send quota are atomic; new codes replace only the same browser's old code", async t => {

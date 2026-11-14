@@ -30,9 +30,13 @@ Both views reuse the original ReviewCard component and CSS. Homepage headings an
 introduction remain in Homepage; its old inline review fields remain in historical
 documents but are superseded by the published Reviews library.
 
-Global controls the business phone, public email, separate form-recipient email,
-and footer social profiles. Public email is used for contact links and metadata;
-the form recipient is used by service requests and careers applications. Global
+Global controls the business phone, public email and footer social profiles.
+Public email is used for contact links and metadata. Careers instructions always
+use `breezehc@gmail.com`, as requested by the owner, from `src/lib/careers.ts`.
+Business details shows this address as information rather than an editable field.
+The legacy `formRecipientEmail` remains in stored documents for compatibility;
+it does not override the current Careers instructions. Service requests go
+through Housecall Pro. Global
 settings previews only contact placements in the protected desktop/tablet/mobile
 iframe. Choose Footer, Header, Hero or Service request; Footer appears first.
 Contact location and Contact banner are also available for the new shared fields,
@@ -40,8 +44,9 @@ using the same public components. Draft
 contact details and social links update without saving or publishing. Published
 uses the selected Global publication. Incomplete fields keep the last valid preview.
 
-Existing forms still open the visitor's mail application, so the recipient is visible there
-and in browser data; this is not a private server-side mail delivery system.
+Careers applicants send their CV or résumé from their own email app or website.
+The address link optionally opens an email draft with the application subject.
+The old application form is hidden; the website does not upload CVs or send careers emails.
 Supported
 platforms: Facebook, Instagram, YouTube, LinkedIn, TikTok and X. Each platform can
 appear once. Only direct HTTPS profile URLs on approved platform hosts are accepted.
@@ -78,10 +83,11 @@ homepage reviewers. If a legacy home has over three featured reviews, all are
 preserved in the library and the first three are initially favorites. Duplicate
 names get separate IDs. Imports are idempotent and do not overwrite drafts.
 Schemas 1/2/3 and immutable historical revisions remain readable and unchanged.
-The additive `formRecipientEmail` field is optional for compatibility with existing
+The legacy `formRecipientEmail` field is optional for compatibility with existing
 schema-5 snapshots. Absent values use that snapshot's public email. New imports
 store both explicitly; editing the public email in the admin pins the previous
-recipient so it does not change unintentionally. Both fields are independently
+recipient so it does not change unintentionally. Careers currently uses the fixed
+address above instead of this legacy field. Both stored fields are independently
 validated in Next and the Worker. No migration or historical rewrite is required.
 The recipient split passed all 52 CMS tests, lint, TypeScript and an isolated
 production build. Test output: `.local/form-recipient-tests.log` and

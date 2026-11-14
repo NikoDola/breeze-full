@@ -6,6 +6,7 @@ import SiteFooterContent from "@/components/sections/SiteFooterContent";
 import HeroSection from "@/components/sections/home/HeroSection";
 import ContactSection from "@/components/sections/home/ContactSection";
 import type { SiteData } from "@/lib/site";
+import { careersEmail } from "@/lib/careers";
 import type { HomeDocument } from "../../../cms/shared/home";
 import styles from "./global-preview.module.css";
 import ContactLocation from "@/components/sections/ContactLocation";
@@ -26,7 +27,7 @@ export default function GlobalPreview({ site, home }: { site: SiteData; home: Ho
   const [location, setLocation] = useState<(typeof locations)[number]["id"]>("footer");
   return <div className={styles.preview}>
     <div className={styles.controls}><h1>Where your contact details appear</h1>
-      <p>Choose an area to see your details in the website design. Service requests go through Housecall Pro; job applications use {site.formRecipientEmail}.</p>
+      <p>Choose an area to see your details in the website design. Service requests go through Housecall Pro; job applications use {careersEmail}.</p>
       <div className={styles.locations} role="group" aria-label="Contact preview location">{locations.map(item => <button
         key={item.id} type="button" aria-pressed={location === item.id} onClick={() => setLocation(item.id)}>{item.label}</button>)}</div>
     </div>

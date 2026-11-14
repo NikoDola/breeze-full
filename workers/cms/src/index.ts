@@ -12,6 +12,7 @@ import { consumeRate, limitWorkerSource } from "./throttle";
 import { monitorStatus } from "./monitor";
 import { recordLoginAttempt } from "./login";
 import { emailLoginAction } from "./email-login";
+import { browserSessionAction } from "./browser-sessions";
 
 export interface Env {
   DB: D1Database;
@@ -189,14 +190,16 @@ export default {
       const throttleRequest = path === "/api/admin/auth/throttle" && request.method === "POST";
       const loginRequest = path === "/api/admin/auth/login" && request.method === "POST";
       const emailAction = /^\/api\/admin\/auth\/email\/(request|complete|verify)$/.exec(path)?.[1];
-      await authorize(request, env, throttleRequest || loginRequest || Boolean(emailAction) || (["/api/admin/health", "/api/admin/media/health"].includes(path) && request.method === "GET"));
-      if (emailAction) {
+      const sessionAction = /^\/api\/admin\/auth\/session\/(create|check|revoke)$/.exec(path)?.[1];
+      await authorize(request, env, throttleRequest || loginRequest || Boolean(emailAction || sessionAction) || (["/api/admin/health", "/api/admin/media/health"].includes(path) && request.method === "GET"));
+      if (emailAction || sessionAction) {
         if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
         if (request.headers.get("content-type") !== "application/json") throw new InputError("Expected JSON.");
         let input: unknown;
         try { input = JSON.parse(await readBody(request, 2048)); }
         catch { throw new InputError("Invalid email sign-in request."); }
-        return json(await emailLoginAction(env.DB, env.CMS_ENVIRONMENT, emailAction, input));
+        return json(emailAction ? await emailLoginAction(env.DB, env.CMS_ENVIRONMENT, emailAction, input)
+          : await browserSessionAction(env.DB, env.CMS_ENVIRONMENT, sessionAction!, input));
       }
       if (loginRequest) {
         if (request.headers.get("content-type") !== "application/json") throw new InputError("Expected JSON.");
@@ -219,10 +222,10 @@ export default {
       if (request.method === "GET" && path === "/api/admin/health") {
         const columns = await env.DB.prepare("PRAGMA table_info(cms_publish_outbox)").all<{ name: string }>();
         const loginTables = await env.DB.prepare(`SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table'
-          AND name IN ('cms_login_attempts', 'cms_email_login_challenges', 'cms_email_login_send_limits')`).first<{ count: number }>();
+          AND name IN ('cms_login_attempts', 'cms_email_login_challenges', 'cms_email_login_send_limits', 'cms_browser_sessions')`).first<{ count: number }>();
         return json({ environment: env.CMS_ENVIRONMENT, writesEnabled: writesEnabled(env),
           schemaReady: columns.results.some(column => column.name === "lease_token") && await contentMediaReady(env) && await ogMediaReady(env) && await heroMediaReady(env), deliveryOwner: "nextjs", pages: Object.keys(pages),
-          throttlingReady: Boolean(env.AUTH_RATE_LIMITER && env.SERVICE_RATE_LIMITER), emailLoginReady: loginTables?.count === 3 });
+          throttlingReady: Boolean(env.AUTH_RATE_LIMITER && env.SERVICE_RATE_LIMITER), emailLoginReady: loginTables?.count === 4 });
       }
       if (request.method === "GET" && path === "/api/admin/proof") return json(await editorState(env, pageDefinition(url.searchParams.get("pageId") ?? undefined).id));
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);

@@ -23,7 +23,7 @@ const seedServices = () => Object.keys(serviceLabels).map(slug => {
 
 export const metadata = { title: "Homepage preview", robots: { index: false, follow: false } };
 export default async function PreviewPage({ searchParams }: { searchParams: Promise<{ pageId?: string }> }) {
-  if (!authorized(await headers())) notFound();
+  if (!await authorized(await headers())) notFound();
   const pageId = (await searchParams).pageId ?? "home";
   if (pageId === "reviews") {
     const [reviews, site, home] = await Promise.all([getPublishedReviews().catch(() => null), getSite().catch(() => defaultSite), getPublishedHome().catch(() => null)]);

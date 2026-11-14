@@ -61,11 +61,11 @@ export const contentDefinitions: Record<ContentPageId, ContentDefinition> = {
   careers: { label: "Careers", family: "careers", group: "Company", icon: "briefcase", image: "/images/Guy-working.jpg",
     fields: { ...hero, cards: { kind: "list", label: "Careers cards", min: 0, max: 12, fields: {
       heading: line("Card heading"), items: { kind: "list", label: "Bullet points", min: 1, max: 30, fields: { text: copy("Bullet point") } },
-    } }, formHeading: line("Application form heading", 300) },
+    } }, formHeading: line("Application instructions heading", 300) },
     seed: seed("careers", "Careers", "Join Breeze Heating & Cooling. Competitive pay, guaranteed 40 hours, paid holidays, retirement matching and in-house training on new equipment.", {
       heading: "Careers", eyebrow: "Join the team", tagline: "Some of the perks and benefits we offer",
       cards: [{ id: "experience", heading: "Experience", items: entries(careerExperience) }, { id: "benefits", heading: "Benefits to Consider", items: entries(careerBenefits) }],
-      formHeading: "Please fill out our online form for employment",
+      formHeading: "How to apply",
     }),
   },
 };

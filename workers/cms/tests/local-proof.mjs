@@ -84,7 +84,7 @@ try {
   const savedEnvironment = { ...process.env };
   Object.assign(process.env, env);
   const authentication = await loadNext("../../../src/lib/cms/access.ts");
-  const cookie = `${authentication.sessionCookieName()}=${authentication.createEditorSession("nikodola@gmail.com")}`;
+  const cookie = `${authentication.sessionCookieName()}=${await authentication.createEditorSession("nikodola@gmail.com")}`;
   for (const name of Object.keys(process.env)) if (!(name in savedEnvironment)) delete process.env[name];
   Object.assign(process.env, savedEnvironment);
   const headers = { cookie, origin, "Content-Type": "application/json", "x-cms-request": "editor" };

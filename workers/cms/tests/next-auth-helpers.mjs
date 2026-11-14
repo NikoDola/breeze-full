@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const require = createRequire(new URL("../../../package.json", import.meta.url));
-export async function loadNext(path) {
+export async function loadNext(path, options = {}) {
   const output = await build({ entryPoints: [fileURLToPath(new URL(path, import.meta.url))], bundle: true, write: false,
     platform: "node", format: "cjs", packages: "external", alias: { "@": root+"src" },
     plugins: [{ name: "server-only", setup(builder) {
@@ -13,7 +13,9 @@ export async function loadNext(path) {
       builder.onLoad({ filter: /.*/, namespace: "test" }, () => ({ contents: "" }));
     } }] });
   const module = { exports: {} };
-  new Function("require", "module", "exports", output.outputFiles[0].text)(require, module, module.exports);
+  const testRequire = name => name === "next/server" && options.after
+    ? { ...require(name), after: options.after } : require(name);
+  new Function("require", "module", "exports", output.outputFiles[0].text)(testRequire, module, module.exports);
   return module.exports;
 }
 export function localAuthEnvironment() {

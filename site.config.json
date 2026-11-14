@@ -3,7 +3,7 @@
   "siteId": "breeze",
   "name": "Breeze Heating & Cooling",
   "clientId": "breeze-client",
-  "projectPath": "breeze-web",
+  "projectPath": "projects/breeze-web",
   "localPort": 3000,
   "publicUrl": "https://breeze-full.vercel.app",
   "cmsUrl": "https://breeze-full.vercel.app/admin",

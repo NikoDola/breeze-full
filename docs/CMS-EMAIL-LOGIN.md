@@ -1,7 +1,13 @@
 # Breeze email-code login
 
-Implemented locally on 9 November 2026. Hosted deployment and a real Resend
-delivery check are still pending. No verification emails were sent by the tests.
+Implemented and hardened locally on 9 November 2026. All three authentication
+findings in the [security review](CMS-EMAIL-LOGIN-SECURITY-REVIEW.md) are fixed
+locally: logout revokes copied sessions, fabricated guesses do not lock another
+browser's inbox, and known/unknown email requests behave consistently. Remembered
+browsers expire after 30 days of inactivity, with a 90-day maximum lifetime.
+Hosted deployment and genuine Resend delivery verification remain pending. No
+verification emails were sent by the automated tests. Dependency advisories in
+the review remain a separate update task.
 
 ## Who can sign in
 
@@ -51,7 +57,7 @@ and the isolated production build; no real template email was sent by those test
 2. Create a Resend API key with **Sending access**, restricted to `nikodola.com`.
    Save the value privately. The account's sample `onboarding@resend.dev` sender
    cannot replace domain verification for the three client inboxes.
-3. For local Breeze testing, fill the existing blank value in
+3. For local Breeze testing, configure the value in
    **`breeze-web/.env.local`**:
 
    ```dotenv
@@ -93,34 +99,61 @@ Official references:
 ## Client flow and limits
 
 - Enter an email, receive a code, then choose **Verify and sign in**. Passwords
-  and the former Basic-auth route no longer authenticate. Old password sessions
-  are invalidated by the new session version; everyone signs in with email again.
+  and the former Basic-auth route no longer authenticate. Old stateless sessions
+  are invalidated by this release; everyone verifies once to remember the browser.
 - Codes expire in ten minutes, are tied to the requesting browser and inbox,
   and are consumed atomically once. New delivered codes replace older codes for
   that browser/inbox; other browsers retain their own pending sign-in.
-- Five failed verification attempts within an hour lock that source and inbox
-  for one hour from the fifth failure. Further guesses and requests do not extend
-  the lock. Resends, refreshing, changing source IP, or signing out do not clear
-  the inbox's failure count. Successful verification before lockout clears the
-  relevant source/inbox failures. Existing signed-in editing uses no attempts.
+- Five failed verification attempts within an hour lock that source and the
+  matching browser/inbox binding for one hour from the fifth failure. Unbound,
+  expired or replayed attempts cannot poison another browser's counter. Further
+  guesses do not extend the lock; resends, refreshing or switching IP do not reset
+  the browser lock. A different browser/source can still use its correct pending
+  code for the same email. Successful verification before lockout clears the
+  relevant counters. Existing signed-in editing uses no code attempts.
 - Sending is limited to one code per minute and five per hour for each source
   IP and each inbox, plus 50 per UTC day per Worker environment. These limits are
-  independent of verification failures and persist across restarts. Local requests
-  share a single loopback source bucket; users on one network can share a bucket.
+  independent of verification failures and persist across restarts. Reservations
+  include unknown/dummy requests and failed sends, not just delivered emails.
+  Local requests share one loopback bucket; users on one network can share a bucket.
 - The Resend Free quota is shared by all usage in that Resend account. This app's
   daily cap is not an account-wide guarantee if other applications also send mail.
-- Sessions last eight hours and use signed HttpOnly, SameSite=Strict cookies,
-  with Secure and the __Host- prefix on HTTPS. The session contains the verified
-  email, expiry and a random nonce, not codes or signing secrets. Rotating the
-  auth secret or write token invalidates sessions.
-- Unknown emails get a generic response and no email. Only an approved email
-  with a valid, delivered code can get a session. Delivery and protection outages
-  fail closed. A send timeout is never automatically retried; its code is disabled.
+- A remembered browser returns directly to the editor without another code while
+  its session is valid. Authorized CMS requests update its last activity in D1.
+  Exactly 30 days without activity expires it; exactly 90 days from verification
+  expires it even with ongoing use. Activity never moves the 90-day deadline or
+  silently creates a replacement session. Verify email again after expiry.
+- The persistent cookie contains a 256-bit random opaque credential. It expires
+  after 90 days and is HttpOnly, SameSite=Strict, Path=/, plus Secure and __Host-
+  on HTTPS. D1 stores its keyed hash, a hashed email and timestamps. It contains
+  no MAC address, device fingerprint, plaintext email, verification code or secret.
+  No localStorage/sessionStorage credential is used. Closing the browser preserves
+  access; private browsing or clearing cookies can require a new code sooner.
+- **Sign out** revokes that browser session in D1 before clearing the cookies.
+  A copied cookie then fails authorization. Other devices keep their independent
+  sessions. Explicit sign-out requires a new verification code next time; there
+  is no second remembered-device token that survives logout. Rotating the auth
+  secret or write token also invalidates sessions.
+- Unknown emails get no email. All syntactically valid code requests share the
+  same public generic message and 60-second resend wait, including private quota
+  refusals. Keep the current challenge cookie when an early resend is refused so
+  its existing code remains usable. Next after() performs delivery after the
+  response, preventing provider latency/failures from identifying approved inboxes.
+  Safe provider errors are logged privately as cms.auth.email-delivery-unavailable.
+- Only an approved email with a valid delivered code can get a session. Provider
+  failures/timeouts disable their codes and never trigger automatic resends.
+  A lost background job leaves an unusable pending code which expires. Try again
+  later or use the existing support link if no code arrives. The route has a
+  30-second maximum duration for reservation, send and activation/invalidation.
+- Every page/API authorization checks current D1 state without caching; logout
+  revocation is effective on the next check. Session-store outages temporarily
+  block admin access. A revocation outage shows the existing sign-out error and
+  is never presented as a successful logout. Public website access is independent.
 
 ## Server configuration and storage
 
 `CMS_AUTH_SECRET` is a dedicated Next-only 64-hex-character random secret. It keys
-the session signatures and purpose-separated code/browser/email hashes. Never
+the purpose-separated session/code/browser/email hashes. Never
 use `NEXT_PUBLIC_` for it or `RESEND_API_KEY`. The Worker receives neither secret
 nor plaintext verification codes; Next calls the fixed Resend HTTPS API directly.
 The three approved addresses and sender are server-side code settings, so no
@@ -138,6 +171,14 @@ browser secrets are stored only as HMAC hashes. Atomic D1 transactions reserve
 sends and consume codes, including simultaneous requests. Failed/uncertain sends
 retain their quota reservation and cannot authenticate. Old challenge/budget rows
 are cleaned up when new requests arrive. General traffic limits remain separate.
+
+Migration `0009_browser_sessions.sql` adds cms_browser_sessions with hashed ID,
+hashed email, created_at, last_seen, expires_at and revoked_at. Session create/check/
+revoke are authenticated server-to-Worker RPCs, never browser-facing Worker calls.
+The Worker supplies timestamps and deadlines; a caller cannot extend them. An
+atomic primary UPDATE checks revocation and both expiry limits while recording
+activity. Logout sets revoked_at; a simultaneous activity update cannot clear it.
+Old idle/absolutely expired records are pruned during new session creation.
 
 ## Hosted rollout
 
@@ -158,7 +199,13 @@ existing deliberate write flag and secrets when deploying. Login itself also
 works with content writes disabled. Check the authenticated Worker health
 response reports `emailLoginReady: true` (table presence), then release the matching
 Next.js source/environment. Never deploy Next before the new Worker endpoint is
-ready. Local migrations 0007 and 0008 have been applied after private backups.
+ready. The health flag in the updated Worker requires all four login/session
+tables, including cms_browser_sessions; an older Worker's flag is not proof of
+these new endpoints. Local migrations 0007, 0008 and 0009 have been applied.
+Before 0009, three consistent SQLite backups passed integrity checks in the
+private backups/before-browser-sessions-20261109-175804 directory. The migration
+changes no content, drafts, publications or media. No new API keys or UI fields
+are needed for remembered sessions. Preserve the existing authentication secrets.
 
 Remote acceptance scripts now require an existing verified-email Preview cookie
 in the private `CMS_PROOF_SESSION_COOKIE` setting, including its cookie name.
@@ -168,19 +215,34 @@ by the application. Keep session cookies out of source control and logs.
 
 ## Verification
 
-Completed locally on 9 November 2026: 39 main security/CMS workflow checks passed,
-followed by the final 15 email/session checks including two added HTTPS-cookie and
-uncertain-activation regressions. Next and Worker TypeScript checks, lint for the
-changed source files, acceptance-script syntax checks and the isolated Next
-production build passed. Local Worker health returned 200 with emailLoginReady
-and schemaReady true. Migration 0008 and local database integrity were verified.
+Completed locally on 9 November 2026 after hardening: 51 focused security/CMS
+workflow checks passed. Next and Worker TypeScript, targeted source lint and the
+isolated Next production build passed. A production-mode HTTP proof on a separate
+temporary port with disposable D1 passed five groups: compiled page/API gates,
+real Next after() completion, remembered-login redirects/CSRF, logout replay and
+outage behavior, and idle/absolute expiry. It sent no real emails and stopped its
+own temporary server. The normal development servers were not replaced.
+The normal Breeze development stack was then started on localhost:3000 and
+127.0.0.1:8787. Its login route and authenticated Worker health returned 200 with
+emailLoginReady/schemaReady true. A scan of 497 current browser/public files found
+no occurrence of the configured local auth, write-token or Resend secret values.
 
 Automated checks use generated secrets, disposable local D1 databases and a
 mock Resend transport. They cover all three approved inboxes, unknown inboxes,
 cross-browser/identity attempts, exact expiry, one-use/concurrent verification,
-five-failure lockout, resend and hourly/daily budgets, provider errors/timeouts,
-secret rotation, CSRF, cookies, and rejection of the old password/Basic paths.
+five-failure lockout, attacker/victim separation, uniform known/unknown responses,
+resend and hourly/daily budgets, provider errors/timeouts, secret rotation, CSRF,
+secure cookies, copied-cookie revocation, concurrent session checks, independent
+devices, exact 30-day/90-day boundaries, and rejection of old password/Basic paths.
+
+From breeze-web/workers/cms:
+
+```powershell
+node --test tests/browser-sessions.test.mjs tests/email-login.test.mjs tests/session.test.mjs tests/security.test.mjs tests/login-lockout.test.mjs tests/throttle.test.mjs tests/workflow.test.mjs
+# After producing the isolated .next-cms-proof build:
+node tests/auth-http-proof.mjs
+```
 
 Real DNS verification, Resend sending permission and inbox delivery can only be
-confirmed after the owner adds their API key. Automated success does not prove
+confirmed with the owner's configured account and one genuine sign-in. Automated success does not prove
 that production credentials or DNS are configured.

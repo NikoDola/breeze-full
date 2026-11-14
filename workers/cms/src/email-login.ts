@@ -17,7 +17,8 @@ function challenge(input: Record<string, unknown>): Challenge {
 }
 
 function keys(environment: string, value: Challenge) {
-  return { source: `${environment}:${value.sourceKey}`, email: `${environment}:email:${value.emailKey}`,
+  return { source: `${environment}:v3:source:${value.sourceKey}`, email: `${environment}:email:${value.emailKey}`,
+    browser: `${environment}:v3:browser:${value.emailKey}:${value.bindingHash}`,
     challengeId: `${environment}:${value.id}` };
 }
 
@@ -44,11 +45,11 @@ export async function startEmailLogin(db: D1Database, environment: string, input
         AND (sends >= ${LOGIN_SENDS_PER_HOUR} OR last_sent > ?5 - ${LOGIN_RESEND_SECONDS}))
       AND NOT EXISTS (SELECT 1 FROM cms_email_login_send_limits WHERE bucket = ?11 AND sends >= ${LOGIN_SENDS_PER_DAY})
       RETURNING id`).bind(key.challengeId, value.emailKey, value.bindingHash, value.codeHash, now, now+LOGIN_CODE_SECONDS,
-        key.source, key.email, ...buckets.map(bucket => bucket.key)),
+        key.source, key.browser, ...buckets.map(bucket => bucket.key)),
     ...buckets.map(bucket => db.prepare(`UPDATE cms_email_login_send_limits SET sends = sends + 1, last_sent = ?
       WHERE bucket = ? AND EXISTS (SELECT 1 FROM cms_email_login_challenges WHERE id = ? AND status = 'pending')`)
       .bind(now, bucket.key, key.challengeId)),
-    db.prepare("SELECT MAX(locked_until) AS locked_until FROM cms_login_attempts WHERE source_key IN (?, ?)").bind(key.source, key.email),
+    db.prepare("SELECT MAX(locked_until) AS locked_until FROM cms_login_attempts WHERE source_key IN (?, ?)").bind(key.source, key.browser),
     db.prepare("SELECT * FROM cms_email_login_send_limits WHERE bucket IN (?, ?, ?)").bind(...buckets.map(bucket => bucket.key)),
   ];
   const results = await db.batch(statements);
@@ -80,10 +81,15 @@ export async function completeEmailLogin(db: D1Database, environment: string, in
   return { updated: results[0].results.length === 1 };
 }
 
-function accountAttempt(db: D1Database, key: string, nonce: string, now: number) {
+function accountAttempt(db: D1Database, key: string, nonce: string, now: number, value?: Challenge, challengeId?: string) {
   const valid = "EXISTS (SELECT 1 FROM cms_email_login_challenges WHERE verified_by = ?2)";
+  // Unbound, expired and replayed requests cannot poison another browser's counter.
+  // Pending/failed deliveries have the same failure behavior as sent codes.
+  const eligible = value ? `EXISTS (SELECT 1 FROM cms_email_login_challenges
+    WHERE id = ?4 AND email_key = ?5 AND binding_hash = ?6 AND expires_at > ?3
+      AND (status IN ('pending', 'sent', 'failed') OR verified_by = ?2))` : "1";
   return db.prepare(`INSERT INTO cms_login_attempts(source_key, failed_attempts, window_started, locked_until)
-    VALUES (?1, CASE WHEN ${valid} THEN 0 ELSE 1 END, ?3, 0)
+    SELECT ?1, CASE WHEN ${valid} THEN 0 ELSE 1 END, ?3, 0 WHERE ${eligible}
     ON CONFLICT(source_key) DO UPDATE SET
       failed_attempts = CASE WHEN locked_until > ?3 THEN failed_attempts WHEN ${valid} THEN 0
         WHEN locked_until > 0 OR window_started <= ?3 - ${LOGIN_LOCK_SECONDS} THEN 1
@@ -93,7 +99,7 @@ function accountAttempt(db: D1Database, key: string, nonce: string, now: number)
       locked_until = CASE WHEN locked_until > ?3 THEN locked_until
         WHEN ${valid} OR locked_until > 0 OR window_started <= ?3 - ${LOGIN_LOCK_SECONDS} THEN 0
         WHEN failed_attempts >= ${MAX_FAILED_LOGIN_ATTEMPTS-1} THEN ?3 + ${LOGIN_LOCK_SECONDS} ELSE 0 END
-    RETURNING failed_attempts, locked_until`).bind(key, nonce, now);
+    RETURNING failed_attempts, locked_until`).bind(key, nonce, now, ...(value ? [challengeId!, value.emailKey, value.bindingHash] : []));
 }
 
 export async function verifyEmailLogin(db: D1Database, environment: string, input: Record<string, unknown>, now = Math.floor(Date.now()/1000)) {
@@ -103,11 +109,11 @@ export async function verifyEmailLogin(db: D1Database, environment: string, inpu
     db.prepare(`UPDATE cms_email_login_challenges SET status = 'consumed', verified_by = ?1
       WHERE id = ?2 AND email_key = ?3 AND binding_hash = ?4 AND code_hash = ?5 AND status = 'sent' AND expires_at > ?6
       AND NOT EXISTS (SELECT 1 FROM cms_login_attempts WHERE source_key IN (?7, ?8) AND locked_until > ?6)
-      RETURNING id`).bind(nonce, key.challengeId, value.emailKey, value.bindingHash, value.codeHash, now, key.source, key.email),
+      RETURNING id`).bind(nonce, key.challengeId, value.emailKey, value.bindingHash, value.codeHash, now, key.source, key.browser),
     accountAttempt(db, key.source, nonce, now),
-    accountAttempt(db, key.email, nonce, now),
+    accountAttempt(db, key.browser, nonce, now, value, key.challengeId),
   ]);
-  const retryAfter = Math.min(LOGIN_LOCK_SECONDS, Math.max(0, ...[results[2], results[3]].map(result => (result.results[0] as Attempt).locked_until-now)));
+  const retryAfter = Math.min(LOGIN_LOCK_SECONDS, Math.max(0, ...[results[2], results[3]].map(result => ((result.results[0] as Attempt | undefined)?.locked_until ?? 0)-now)));
   return { allowed: results[1].results.length === 1, retryAfter };
 }
 

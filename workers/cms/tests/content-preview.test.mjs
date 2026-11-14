@@ -32,10 +32,17 @@ test("content preview accepts only valid parent drafts, blocks form submission, 
     data: { type: "breeze.cms.content-preview", document: doc },
   })));
   try {
-    await React.act(async () => mounted.render(React.createElement(Preview, { initialDocument: contentDefinitions.careers.seed, site, services: [] })));
+    const localTestSite = { ...site, formRecipientEmail: "local-test@example.com", formRecipientHref: "mailto:local-test@example.com" };
+    await React.act(async () => mounted.render(React.createElement(Preview, { initialDocument: contentDefinitions.careers.seed, site: localTestSite, services: [] })));
+    const application = container.querySelector(".careers-application");
+    assert.equal(application.querySelectorAll("ol > li").length, 3);
+    assert.equal(application.querySelector("a").textContent, "breezehc@gmail.com");
+    assert.equal(new URL(application.querySelector("a").href).searchParams.get("subject"), "Application for Employment – Breeze HVAC");
     const draft = structuredClone(contentDefinitions.careers.seed); draft.content.heading = "Updated careers heading";
+    draft.content.formHeading = "Please fill out our online form for employment";
     await send(draft);
     assert.equal(container.querySelector("h1").textContent, `${draft.content.heading}.`);
+    assert.equal(container.querySelector("#careers-application-heading").textContent, "How to apply");
     for (const [doc, options] of [[contentDefinitions.careers.seed, { origin: "https://other.example" }], [contentDefinitions.careers.seed, { source: null }], [contentDefinitions["going-green"].seed, {}], [{ ...draft, content: { ...draft.content, heading: "" } }, {}]]) {
       await send(doc, options);
       assert.equal(container.querySelector("h1").textContent, `${draft.content.heading}.`);
@@ -43,8 +50,13 @@ test("content preview accepts only valid parent drafts, blocks form submission, 
     const click = new window.MouseEvent("click", { bubbles: true, cancelable: true });
     container.querySelector('a[href^="mailto:"]').dispatchEvent(click);
     assert.equal(click.defaultPrevented, true);
+    assert.equal(container.querySelector("form"), null, "Careers shows email instructions instead of an application form");
+    // Keep the preview's submit protection covered for any future embedded form.
+    const form = document.createElement("form");
+    container.appendChild(form);
     const submit = new window.Event("submit", { bubbles: true, cancelable: true });
-    container.querySelector("form").dispatchEvent(submit);
+    form.dispatchEvent(submit);
+    form.remove();
     assert.equal(submit.defaultPrevented, true);
     assert.equal(container.querySelector(".form-status"), null);
     const reviews = createReviewsSeed();

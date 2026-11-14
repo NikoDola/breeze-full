@@ -9,6 +9,6 @@ export const metadata = { title: "Sign in | Breeze administration", robots: { in
 export default async function LoginPage() {
   const requestHeaders = await headers();
   if (!editorEnabled() || requestHeaders.get("host") !== new URL(cmsOrigin()!).host) notFound();
-  if (sessionAuthorized(requestHeaders)) redirect("/admin-test");
+  if (await sessionAuthorized(requestHeaders)) redirect("/admin-test");
   return <div className={adminFont.variable}><Login /></div>;
 }

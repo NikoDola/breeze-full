@@ -6,6 +6,7 @@ import { cmsOrigin, cmsScope } from "./scope";
 const allowedEmails = new Set(["nikodola@gmail.com", "breezehc@gmail.com", "ranahbeard@gmail.com"]);
 export const normalizeLoginEmail = (email: string) => email.trim().toLowerCase();
 export const loginEmailAllowed = (email: string) => allowedEmails.has(normalizeLoginEmail(email));
+export const loginEmailKeyAllowed = (key: string) => [...allowedEmails].some(email => loginDigest("email", email) === key);
 export const emailAuthConfigured = () => /^[a-f0-9]{64}$/i.test(process.env.CMS_AUTH_SECRET ?? "");
 export function loginDigest(purpose: string, ...values: string[]) {
   if (!emailAuthConfigured()) throw new Error("Email sign-in is not configured.");

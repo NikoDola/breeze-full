@@ -8,6 +8,7 @@ import ReviewCard from "@/components/ui/ReviewCard";
 import { favoriteReviews, orderedReviews, socialPlatforms, reviewPageDefaults, type ReviewsDocument, type GlobalDocument, type SocialPlatform } from "../../../cms/shared/collections";
 import styles from "./editor.module.css";
 import { site } from "@/lib/site";
+import { careersEmail } from "@/lib/careers";
 import { directionsLink, type BusinessAddress } from "../../../cms/shared/location";
 import type { SharedCopy } from "../../../cms/shared/shared-copy";
 import OgImageField from "./OgImageField";
@@ -74,10 +75,10 @@ export function GlobalFields({ document, onChange }: { document: GlobalDocument;
   const addressFields: [keyof BusinessAddress, string, number][] = [["street", "Street address", 200], ["city", "City", 100], ["state", "State / region", 100], ["zip", "Postal code", 30], ["country", "Country", 100]];
   return <>
     <section className={styles.businessSection} aria-labelledby="global-contact-heading">
-    <div className={styles.sectionIntro}><div className={styles.businessSectionHeading}><h3 id="global-contact-heading">Contact information</h3><hr aria-hidden="true" /></div><p>Publishing updates contact links throughout the website. Job application email is separate from the Housecall Pro service request form.</p></div>
+    <div className={styles.sectionIntro}><div className={styles.businessSectionHeading}><h3 id="global-contact-heading">Contact information</h3><hr aria-hidden="true" /></div><p>Publishing updates contact links throughout the website.</p></div>
     <label className={styles.field}><span>Phone number</span><Input type="tel" value={document.phone} maxLength={40} onChange={event => onChange({ ...document, phone: event.target.value })} /><small>Include a country code for numbers outside the US.</small></label>
     <label className={styles.field}><span>Public email</span><Input type="email" value={document.email} maxLength={254} onChange={event => onChange({ ...document, formRecipientEmail: document.formRecipientEmail ?? document.email, email: event.target.value })} /><small>Displayed in website contact links and contact information.</small></label>
-    <label className={styles.field}><span>Job application email</span><Input type="email" value={document.formRecipientEmail ?? document.email} maxLength={254} onChange={event => onChange({ ...document, formRecipientEmail: event.target.value })} /><small>Used by the Careers application. Visitors send their application through their email app.</small></label>
+    <div className={styles.externalSettings}><h4>Job applications</h4><p>The Careers page directs applicants to email their CV or résumé to {careersEmail}.</p></div>
     <div className={styles.externalSettings}><h4>Service request form</h4><p>Housecall Pro receives service leads. Open your Housecall Pro account to manage form fields, text preferences and lead notifications.</p><a href="https://pro.housecallpro.com/" target="_blank" rel="noopener noreferrer">Open Housecall Pro ↗</a></div>
     <div className={styles.externalSettings}><h4>Website analytics</h4><p>Microsoft Clarity shows visits from the live public site after visitors allow analytics.</p><a href="https://clarity.microsoft.com/" target="_blank" rel="noopener noreferrer">Open Clarity ↗</a></div>
     </section>

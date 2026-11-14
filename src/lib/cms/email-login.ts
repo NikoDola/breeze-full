@@ -4,7 +4,7 @@ import { cookieValue } from "./access";
 import { loginDigest, loginEmailAllowed, normalizeLoginEmail } from "./email-settings";
 import { cmsOrigin } from "./scope";
 import { throttleKey } from "./throttle";
-import { workerOrigin } from "./worker";
+import { authWorker } from "./auth-worker";
 import { LOGIN_RESEND_SECONDS } from "../../../cms/shared/login-policy";
 
 export class EmailLoginError extends Error {
@@ -26,17 +26,7 @@ function source(request: Request) {
   if (!key) throw new EmailLoginError("Email sign-in is temporarily unavailable. Please try again shortly.");
   return key;
 }
-async function worker(action: string, body: unknown): Promise<Record<string, unknown>> {
-  const response = await fetch(`${workerOrigin()}/api/admin/auth/email/${action}`, {
-    method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
-    headers: { Authorization: `Bearer ${process.env.CMS_WRITE_TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error("Email sign-in protection unavailable.");
-  const result = await response.json();
-  if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("Invalid email sign-in result.");
-  return result;
-}
+const worker = (action: string, body: unknown) => authWorker("email", action, body);
 function wait(result: Record<string, unknown>, maximum: number) {
   if (!Number.isSafeInteger(result.retryAfter) || Number(result.retryAfter) < 0 || Number(result.retryAfter) > maximum) {
     throw new Error("Invalid sign-in retry deadline.");
@@ -55,10 +45,12 @@ function fields(request: Request, email: string, id: string, secret: string, cod
 
 export async function requestEmailCode(request: Request, suppliedEmail: string) {
   const email = normalizeLoginEmail(suppliedEmail);
-  const id = randomBytes(16).toString("hex"), secret = binding(request)?.secret ?? randomBytes(32).toString("hex");
+  const current = binding(request);
+  const id = randomBytes(16).toString("hex"), secret = current?.secret ?? randomBytes(32).toString("hex");
   const response = { cookie: `${id}.${secret}`, retryAfter: LOGIN_RESEND_SECONDS,
-    message: "If this email has admin access, a verification code has been sent. Check your inbox and spam folder." };
-  if (!loginEmailAllowed(email)) return response;
+    message: "If this email has admin access, a verification code will arrive shortly. Check your inbox and spam folder.",
+    deliver: undefined as (() => Promise<void>) | undefined };
+  // Configuration and durable reservation have the same public path for every email.
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || !apiKey.startsWith("re_")) throw new EmailLoginError("Email sign-in is not configured yet. Please contact support.");
   const code = String(randomInt(1000000)).padStart(6, "0");
@@ -67,28 +59,39 @@ export async function requestEmailCode(request: Request, suppliedEmail: string) 
   if (typeof result.accepted !== "boolean" || (result.accepted && retryAfter !== 0) || (!result.accepted && retryAfter === 0)) {
     throw new Error("Invalid email reservation.");
   }
-  if (!result.accepted) throw limited(retryAfter);
-  const templateId = process.env.RESEND_LOGIN_TEMPLATE_ID?.trim() || "admin-verification-code";
+  if (!result.accepted) {
+    // Keep the current code usable when an early resend or a private quota is refused.
+    if (current) response.cookie = `${current.id}.${current.secret}`;
+    return response;
+  }
+  // Provider work runs through Next after(), after the generic response has finished.
+  response.deliver = () => deliverCode(email, id, code, apiKey);
+  return response;
+}
+
+async function deliverCode(email: string, id: string, code: string, apiKey: string) {
   try {
-    const sent = await fetch("https://api.resend.com/emails", {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `breeze-login/${id}` },
-      body: JSON.stringify({ from: "Breeze admin <verification@nikodola.com>", to: [email], reply_to: "nikodola@gmail.com",
-        // Resend supplies the published template's subject and content.
-        template: { id: templateId, variables: { CODE: code } },
-      }),
-    });
-    const delivery = await sent.json();
-    if (!sent.ok || typeof delivery?.id !== "string" || !delivery.id) throw new Error("Email delivery was not confirmed.");
+    if (loginEmailAllowed(email)) {
+      const templateId = process.env.RESEND_LOGIN_TEMPLATE_ID?.trim() || "admin-verification-code";
+      const sent = await fetch("https://api.resend.com/emails", {
+        method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `breeze-login/${id}` },
+        body: JSON.stringify({ from: "Breeze admin <verification@nikodola.com>", to: [email], reply_to: "nikodola@gmail.com",
+          template: { id: templateId, variables: { CODE: code } },
+        }),
+      });
+      const delivery = await sent.json();
+      if (!sent.ok || typeof delivery?.id !== "string" || !delivery.id) throw new Error("Email delivery was not confirmed.");
+    }
+    // Unknown inboxes get a dummy challenge, never an email or an authorized session.
+    // Its failed-code responses and limits match those of a delivered challenge.
     const completed = await worker("complete", { id, status: "sent" });
     if (completed.updated !== true) throw new Error("Email sign-in activation failed.");
   } catch {
     // A timeout may have sent an email. Invalidate its code; never resend automatically.
     try { await worker("complete", { id, status: "failed" }); } catch { /* Pending codes cannot authenticate and expire automatically. */ }
     console.warn(JSON.stringify({ event: "cms.auth.email-delivery-unavailable" }));
-    throw new EmailLoginError("We could not send a verification code. Please wait a minute and try again, or contact support.");
   }
-  return response;
 }
 
 export async function verifyEmailCode(request: Request, suppliedEmail: string, code: string) {

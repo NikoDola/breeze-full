@@ -6,6 +6,6 @@ import Editor from "./Editor";
 import { adminFont } from "./font";
 export const metadata = { title: "Breeze CMS", robots: { index: false, follow: false } };
 export default async function AdminTestPage() {
-  if (!authorized(await headers())) notFound();
+  if (!await authorized(await headers())) notFound();
   return <div className={adminFont.variable}><Editor proofEnabled={cmsProofEnabled()} /></div>;
 }

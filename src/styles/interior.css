@@ -1734,6 +1734,61 @@
   color: var(--teal);
 }
 
+.careers-application {
+  min-width: 0;
+  padding: clamp(24px, 4vw, 37px);
+  border-radius: 38px;
+  background: var(--paper);
+  box-shadow: 0 30px 60px #071d301a;
+  color: var(--ink);
+}
+
+.careers-application h2 {
+  margin: 0 0 18px;
+  color: var(--navy);
+  font-size: clamp(28px, 3vw, 35px);
+}
+
+.careers-application p {
+  margin: 0;
+  line-height: 1.75;
+}
+
+.careers-application ol {
+  display: grid;
+  gap: 24px;
+  margin: 28px 0;
+  padding-left: 24px;
+  list-style: decimal;
+}
+
+.careers-application li {
+  padding-left: 8px;
+}
+
+.careers-application li::marker {
+  color: var(--teal);
+  font-weight: 800;
+}
+
+.careers-application strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--navy);
+}
+
+.careers-application .careers-application-subject {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--cream);
+  font-weight: 700;
+}
+
+.careers-application .public-email {
+  max-width: 100%;
+  vertical-align: middle;
+}
+
 .careers-form-form-1 {
   padding: 37px;
   border-radius: 38px;

@@ -1,14 +1,15 @@
 import "server-only";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { cmsOrigin } from "./scope";
 import { throttleEditor } from "./throttle";
-import { emailAuthConfigured, loginDigest, loginEmailAllowed, normalizeLoginEmail } from "./email-settings";
+import { emailAuthConfigured, loginDigest, loginEmailAllowed, loginEmailKeyAllowed, normalizeLoginEmail } from "./email-settings";
+import { authWorker } from "./auth-worker";
+import { SESSION_MAX_SECONDS } from "../../../cms/shared/login-policy";
 
-const equal = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 export function editorEnabled() {
   return Boolean(cmsOrigin() && emailAuthConfigured() && (process.env.CMS_WRITE_TOKEN?.length ?? 0) >= 32);
 }
-export const SESSION_SECONDS = 8 * 60 * 60;
+export const SESSION_SECONDS = SESSION_MAX_SECONDS;
 export function sessionCookieName() {
   return cmsOrigin()?.startsWith("https:") ? "__Host-breeze-cms-session" : "breeze-cms-session";
 }
@@ -16,36 +17,45 @@ export function cookieValue(headers: Pick<Headers, "get">, name: string) {
   const prefix = `${name}=`;
   return headers.get("cookie")?.split(";").map(value => value.trim()).find(value => value.startsWith(prefix))?.slice(prefix.length);
 }
-function signature(payload: string) {
-  return loginDigest("session", process.env.CMS_WRITE_TOKEN!, payload);
+function sessionKey(value: string | undefined) {
+  // Old stateless cookies are deliberately retired. No email or device address is in this token.
+  return value && /^v3\.[a-f0-9]{64}$/.test(value)
+    ? loginDigest("browser-session-v3", process.env.CMS_WRITE_TOKEN!, value) : null;
 }
-export function createEditorSession(email: string, now = Date.now()) {
+export async function createEditorSession(email: string) {
   if (!editorEnabled() || !loginEmailAllowed(email)) throw new Error("CMS sign-in is unavailable.");
-  const payload = Buffer.from(JSON.stringify({ version: 2, email: normalizeLoginEmail(email),
-    expires: Math.floor(now / 1000) + SESSION_SECONDS, nonce: randomBytes(16).toString("base64url") })).toString("base64url");
-  return `${payload}.${signature(payload)}`;
+  const value = `v3.${randomBytes(32).toString("hex")}`;
+  const result = await authWorker("session", "create", { key: sessionKey(value), emailKey: loginDigest("email", normalizeLoginEmail(email)) });
+  if (result.created !== true) throw new Error("CMS session could not be created.");
+  return value;
 }
-export function sessionAuthorized(headers: Pick<Headers, "get">, now = Date.now()) {
+export async function sessionAuthorized(headers: Pick<Headers, "get">) {
   if (!editorEnabled() || headers.get("host") !== new URL(cmsOrigin()!).host) return false;
-  const value = cookieValue(headers, sessionCookieName());
-  if (!value || value.length > 1024) return false;
-  const parts = value.split(".");
-  if (parts.length !== 2 || !/^[A-Za-z0-9_-]+$/.test(parts[0]) || !equal(parts[1], signature(parts[0]))) return false;
-  try {
-    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    const seconds = Math.floor(now / 1000);
-    return payload.version === 2 && typeof payload.email === "string" && loginEmailAllowed(payload.email) &&
-      payload.email === normalizeLoginEmail(payload.email) && Number.isSafeInteger(payload.expires) &&
-      payload.expires > seconds && payload.expires <= seconds + SESSION_SECONDS;
-  } catch { return false; }
+  const key = sessionKey(cookieValue(headers, sessionCookieName()));
+  if (!key) return false;
+  const result = await authWorker("session", "check", { key });
+  if (result.active === false) return false;
+  if (result.active !== true || typeof result.emailKey !== "string") throw new Error("Invalid CMS session result.");
+  return loginEmailKeyAllowed(result.emailKey);
+}
+export async function revokeEditorSession(headers: Pick<Headers, "get">) {
+  const key = sessionKey(cookieValue(headers, sessionCookieName()));
+  if (!key) return;
+  const result = await authWorker("session", "revoke", { key });
+  if (result.revoked !== true) throw new Error("CMS session could not be revoked.");
 }
 // Passwords and cached Basic headers cannot bypass verified-email sign-in.
 export const authorized = sessionAuthorized;
 
-export function protectEditor(request: Request): Response | null {
+export async function protectEditor(request: Request): Promise<Response | null> {
   const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
   if (!editorEnabled()) return Response.json({ error: "Not found." }, { status: 404, headers });
-  if (!authorized(request.headers)) return Response.json({ error: "Your session has expired. Please sign in again." }, { status: 401, headers });
+  try {
+    if (!await authorized(request.headers)) return Response.json({ error: "Your session has expired. Please sign in again." }, { status: 401, headers });
+  } catch {
+    console.warn(JSON.stringify({ event: "cms.auth.session-protection-unavailable" }));
+    return Response.json({ error: "Admin access is temporarily unavailable. Please try again shortly." }, { status: 503, headers });
+  }
   if (!["GET", "HEAD"].includes(request.method) &&
     (request.headers.get("origin") !== cmsOrigin() || request.headers.get("x-cms-request") !== "editor")) {
     return Response.json({ error: "Invalid request origin." }, { status: 403, headers });

@@ -14,24 +14,36 @@ async function loadServerModule(url) {
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 }
 
-test("Next editor gate fails closed in production, checks credentials and blocks CSRF", async () => {
+function mockSessions(t) {
+  const originalFetch = globalThis.fetch, sessions = new Map();
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    if (url.endsWith("/session/create")) { sessions.set(body.key, body.emailKey); return Response.json({ created: true }); }
+    if (url.endsWith("/session/check")) return Response.json(sessions.has(body.key) ? { active: true, emailKey: sessions.get(body.key) } : { active: false });
+    throw new Error("Unexpected test request.");
+  };
+}
+
+test("Next editor gate fails closed in production, checks credentials and blocks CSRF", async t => {
+  mockSessions(t);
   const { authorized, editorEnabled, protectEditor, createEditorSession, sessionCookieName } = await loadServerModule(new URL("../../../src/lib/cms/access.ts", import.meta.url));
   const { cmsOrigin } = await loadServerModule(new URL("../../../src/lib/cms/scope.ts", import.meta.url));
   const saved = { ...process.env };
   try {
     const password = randomBytes(32).toString("hex");
     Object.assign(process.env, { CMS_TEST_ENABLED: "false", CMS_TEST_ORIGIN: "http://localhost:3000", CMS_TEST_USERNAME: "editor",
-      CMS_AUTH_SECRET: password, CMS_WRITE_TOKEN: randomBytes(32).toString("hex"), VERCEL: "", VERCEL_ENV: "development" });
+      CMS_AUTH_SECRET: password, CMS_WRITE_TOKEN: randomBytes(32).toString("hex"), CMS_WORKER_URL: "http://127.0.0.1:8787", VERCEL: "", VERCEL_ENV: "development" });
     assert.equal(editorEnabled(), false);
     process.env.CMS_TEST_ENABLED = "true";
     assert.equal(editorEnabled(), true);
-    const headers = new Headers({ host: "localhost:3000", cookie: `${sessionCookieName()}=${createEditorSession("nikodola@gmail.com")}` });
-    assert.equal(authorized(headers), true);
-    headers.set("host", "evil.example"); assert.equal(authorized(headers), false);
+    const headers = new Headers({ host: "localhost:3000", cookie: `${sessionCookieName()}=${await createEditorSession("nikodola@gmail.com")}` });
+    assert.equal(await authorized(headers), true);
+    headers.set("host", "evil.example"); assert.equal(await authorized(headers), false);
     headers.set("host", "localhost:3000");
-    assert.equal(protectEditor(new Request("http://localhost:3000/api/cms/editor", { method: "POST", headers }))?.status, 403);
+    assert.equal((await protectEditor(new Request("http://localhost:3000/api/cms/editor", { method: "POST", headers })))?.status, 403);
     headers.set("origin", "http://localhost:3000"); headers.set("x-cms-request", "editor");
-    assert.equal(protectEditor(new Request("http://localhost:3000/api/cms/editor", { method: "POST", headers })), null);
+    assert.equal(await protectEditor(new Request("http://localhost:3000/api/cms/editor", { method: "POST", headers })), null);
     process.env.CMS_AUTH_SECRET = ""; assert.equal(editorEnabled(), false);
     process.env.CMS_AUTH_SECRET = password;
     process.env.VERCEL_ENV = "production"; assert.equal(editorEnabled(), false); assert.equal(cmsOrigin(), null);
@@ -48,7 +60,8 @@ test("Next editor gate fails closed in production, checks credentials and blocks
   }
 });
 
-test("client CMS requires explicit main/production scope, separate credentials and cache namespace", async () => {
+test("client CMS requires explicit main/production scope, separate credentials and cache namespace", async t => {
+  mockSessions(t);
   const { authorized, editorEnabled, protectEditor, createEditorSession, sessionCookieName } = await loadServerModule(new URL("../../../src/lib/cms/access.ts", import.meta.url));
   const { cmsScope, cmsCacheTag } = await loadServerModule(new URL("../../../src/lib/cms/scope.ts", import.meta.url));
   const { workerOrigin } = await loadServerModule(new URL("../../../src/lib/cms/worker.ts", import.meta.url));
@@ -65,14 +78,14 @@ test("client CMS requires explicit main/production scope, separate credentials a
     assert.equal(cmsCacheTag("home"), "cms:live:breeze:page:home");
     assert.equal(workerOrigin(), process.env.CMS_WORKER_URL);
     const headers = new Headers({ host: "breeze-full.vercel.app", origin: live, "x-cms-request": "editor",
-      cookie: `${sessionCookieName()}=${createEditorSession("breezehc@gmail.com")}` });
-    assert.equal(authorized(headers), true);
-    assert.equal(protectEditor(new Request(live + "/api/cms/editor", { method: "POST", headers })), null);
+      cookie: `${sessionCookieName()}=${await createEditorSession("breezehc@gmail.com")}` });
+    assert.equal(await authorized(headers), true);
+    assert.equal(await protectEditor(new Request(live + "/api/cms/editor", { method: "POST", headers })), null);
     headers.set("origin", preview);
-    assert.equal(protectEditor(new Request(live + "/api/cms/editor", { method: "POST", headers })).status, 403);
+    assert.equal((await protectEditor(new Request(live + "/api/cms/editor", { method: "POST", headers }))).status, 403);
     headers.delete("cookie");
     headers.set("authorization", `Basic ${Buffer.from(`tester:${process.env.CMS_TEST_PASSWORD}`).toString("base64")}`);
-    assert.equal(authorized(headers), false);
+    assert.equal(await authorized(headers), false);
     const baseline = { ...process.env };
     for (const overrides of [
       { CMS_LIVE_ENABLED: "false" }, { CMS_LIVE_ORIGIN: preview },
@@ -135,7 +148,8 @@ test("distributed traffic limiting and persistent login protection cannot bypass
   const { throttleKey } = await loadServerModule(new URL("../../../src/lib/cms/throttle.ts", import.meta.url));
   const saved = { ...process.env }, originalFetch = globalThis.fetch, originalWarn = console.warn;
   const password = randomBytes(32).toString("hex");
-  let calls = 0, success = true, outage = false;
+  let calls = 0, success = true, outage = false, sessionOutage = false;
+  const sessions = new Map();
   try {
     Object.assign(process.env, { VERCEL: "1", VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "cms-testing", CMS_LIVE_ENABLED: "false",
       CMS_TEST_ENABLED: "true", CMS_TEST_ORIGIN: "https://breeze-full-git-cms-testing-nikodolas-projects.vercel.app",
@@ -143,17 +157,21 @@ test("distributed traffic limiting and persistent login protection cannot bypass
       CMS_WRITE_TOKEN: randomBytes(32).toString("hex") });
     console.warn = () => {};
     const origin = process.env.CMS_TEST_ORIGIN;
-    const headers = { host: new URL(origin).host, origin, "x-cms-request": "editor", "x-vercel-forwarded-for": "203.0.113.5",
-      cookie: `${sessionCookieName()}=${createEditorSession("nikodola@gmail.com")}` };
+    const headers = { host: new URL(origin).host, origin, "x-cms-request": "editor", "x-vercel-forwarded-for": "203.0.113.5" };
     globalThis.fetch = async (url, init) => {
-      calls++; assert.ok(["/api/admin/auth/throttle", "/api/admin/auth/login"].some(path => url === process.env.CMS_WORKER_URL + path));
+      calls++; assert.ok(["/api/admin/auth/throttle", "/api/admin/auth/session/create", "/api/admin/auth/session/check"].some(path => url === process.env.CMS_WORKER_URL + path));
       assert.equal(init.headers.Authorization, `Bearer ${process.env.CMS_WRITE_TOKEN}`);
       const body = JSON.parse(init.body); assert.match(body.key, /^[a-f0-9]{64}$/);
       assert.ok(!init.body.includes(password) && !init.body.includes("203.0.113.5"));
-      if (outage) throw new Error("offline");
-      if (url.endsWith("/auth/login")) return Response.json({ allowed: body.valid, retryAfter: 0 });
-      return Response.json({ success, degraded: false });
+      if (url.endsWith("/auth/throttle")) {
+        if (outage) throw new Error("offline");
+        return Response.json({ success, degraded: false });
+      }
+      if (sessionOutage) throw new Error("session store offline");
+      if (url.endsWith("/session/create")) { sessions.set(body.key, body.emailKey); return Response.json({ created: true }); }
+      return Response.json(sessions.has(body.key) ? { active: true, emailKey: sessions.get(body.key) } : { active: false });
     };
+    headers.cookie = `${sessionCookieName()}=${await createEditorSession("nikodola@gmail.com")}`;
     const request = extra => new Request(origin + "/api/cms/editor", { method: "POST", headers: { ...headers, ...extra } });
     assert.equal(await protectEditorRequest(request()), null);
     assert.equal((await protectEditorRequest(request({ cookie: `${sessionCookieName()}=wrong` }))).status, 401);
@@ -165,8 +183,11 @@ test("distributed traffic limiting and persistent login protection cannot bypass
     outage = true;
     assert.equal(await protectEditorRequest(request()), null, "existing sessions remain usable during a general limiter outage");
     assert.equal((await protectEditorRequest(request({ cookie: `${sessionCookieName()}=wrong` }))).status, 401);
-    assert.equal(await protectEditorRequest(request({ cookie: `${sessionCookieName()}=${createEditorSession("nikodola@gmail.com")}` })), null,
+    assert.equal(await protectEditorRequest(request({ cookie: `${sessionCookieName()}=${await createEditorSession("nikodola@gmail.com")}` })), null,
       "existing signed-in sessions remain usable during a limiter outage");
+    sessionOutage = true;
+    assert.equal((await protectEditorRequest(request())).status, 503, "the persistent session store always fails closed");
+    sessionOutage = false;
     assert.equal((await protectEditorRequest(request({ origin: "https://evil.example" }))).status, 403);
     assert.equal((await protectEditorRequest(request({ origin: "https://evil.example", cookie: `${sessionCookieName()}=wrong` }))).status, 401);
     const before = calls;

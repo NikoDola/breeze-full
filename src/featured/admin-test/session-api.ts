@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
-import { createEditorSession, editorEnabled, sessionCookieName, SESSION_SECONDS } from "@/lib/cms/access";
+import { after, NextResponse } from "next/server";
+import { createEditorSession, editorEnabled, revokeEditorSession, sessionCookieName, SESSION_SECONDS } from "@/lib/cms/access";
 import { cmsOrigin } from "@/lib/cms/scope";
 import { throttleEditor } from "@/lib/cms/throttle";
 import { challengeCookieName, EmailLoginError, requestEmailCode, verifyEmailCode } from "@/lib/cms/email-login";
@@ -31,12 +31,13 @@ export async function POST(request: Request) {
         !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(body.email.trim())) return json({ error: "Enter a valid email address." }, 400);
     if (body.action === "request-code" && Object.keys(body).length === 2) {
       const result = await requestEmailCode(request, body.email);
+      if (result.deliver) after(result.deliver);
       return setCookie(json({ ok: true, message: result.message, resendAfter: result.retryAfter }),
         challengeCookieName(), result.cookie, LOGIN_CODE_SECONDS);
     }
     if (body.action === "verify-code" && Object.keys(body).length === 3 && typeof body.code === "string" && /^\d{6}$/.test(body.code)) {
       const email = await verifyEmailCode(request, body.email, body.code);
-      const response = setCookie(json({ ok: true }), sessionCookieName(), createEditorSession(email), SESSION_SECONDS);
+      const response = setCookie(json({ ok: true }), sessionCookieName(), await createEditorSession(email), SESSION_SECONDS);
       return setCookie(response, challengeCookieName(), "", 0);
     }
     return json({ error: "Enter the six-digit verification code or request a new one." }, 400);
@@ -49,6 +50,11 @@ export async function POST(request: Request) {
 }
 export async function DELETE(request: Request) {
   const denied = protect(request); if (denied) return denied;
+  try { await revokeEditorSession(request.headers); }
+  catch {
+    console.warn(JSON.stringify({ event: "cms.auth.session-revocation-unavailable" }));
+    return json({ error: "Could not sign out. Please try again shortly." }, 503);
+  }
   const response = setCookie(json({ ok: true }), sessionCookieName(), "", 0);
   return setCookie(response, challengeCookieName(), "", 0);
 }

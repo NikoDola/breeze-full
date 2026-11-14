@@ -22,20 +22,27 @@ out, which respects its existing unsaved-change and busy-state checks.
 
 `POST /api/cms/session` checks the exact configured host/origin, the editor request
 header and distributed limiter. Request-code reserves a persistent send budget,
-sends through Resend, and stores a browser-binding cookie. Verify-code consumes
-the matching delivered challenge once and issues an eight-hour signed HttpOnly
-session cookie, SameSite=Strict and Path=/; HTTPS uses Secure and the `__Host-`
-prefix. Codes expire in ten minutes. Five failures lock source and inbox for one
-hour; resends cannot reset failures. Next needs RESEND_API_KEY and a dedicated
-CMS_AUTH_SECRET, with migrations 0007/0008 deployed on the Worker first. Signing
-keys include the deployment scope and write token. No codes or signing secrets
-are stored in browser application storage; normal editing consumes no attempts.
+sets a browser-binding cookie and returns the same generic response for approved
+and unknown emails. Next after() sends only to approved inboxes after that response.
+Verify-code consumes the matching delivered challenge once and issues an opaque
+remembered-browser HttpOnly cookie, SameSite=Strict and Path=/; HTTPS uses Secure
+and the `__Host-` prefix. D1 enforces 30 days of inactivity and a 90-day maximum
+from verification. The cookie expires at 90 days. Codes expire in ten minutes.
+Five failures lock the requesting source and browser/inbox binding for one hour,
+never the entire inbox across browsers; resends cannot reset failures. Next needs
+RESEND_API_KEY and a dedicated CMS_AUTH_SECRET, with migrations 0007/0008/0009
+deployed on the Worker first. Keyed hashes include scope and the write token.
+No credentials are stored in browser application storage; normal editing consumes
+no code attempts. Closing/reopening the browser preserves a valid session.
 
-`DELETE /api/cms/session` clears both session and pending-challenge cookies.
+`DELETE /api/cms/session` revokes the current session in D1 before clearing both
+session and pending-challenge cookies. Explicit sign-out requires a fresh code
+next time; other devices retain their own sessions.
 Shared passwords, Basic headers and old session versions no longer authenticate.
 API authentication failures return JSON without `WWW-Authenticate`; the protected
-preview still refuses unauthenticated access. Sessions are stateless: logout clears
-access in that browser; rotating the auth secret or write token revokes all issued
+preview still refuses unauthenticated access. Every authorization checks current
+D1 session state, so copied logged-out cookies are rejected. State/revocation
+outages fail closed. Rotating the auth secret or write token invalidates all issued
 sessions. Removing an email from the server allowlist also rejects its sessions.
 
 ### Workspace
