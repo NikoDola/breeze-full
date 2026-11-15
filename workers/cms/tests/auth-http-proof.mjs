@@ -48,13 +48,23 @@ try {
   let ready = false;
   for (let i = 0; i < 100; i++) {
     if (app.exitCode !== null) throw new Error("Isolated Next server exited; see private proof log.");
-    try { if ((await fetch(origin+"/admin-test/login")).status === 200) { ready = true; break; } } catch { /* Starting. */ }
+    try { if ((await fetch(origin+"/admin/login")).status === 200) { ready = true; break; } } catch { /* Starting. */ }
     await sleep(100);
   }
   assert.ok(ready, "Isolated server did not become ready.");
+  const admin = await fetch(origin+"/admin", { redirect: "manual" });
+  assert.equal(admin.status, 307); assert.equal(new URL(admin.headers.get("location"), origin).pathname, "/admin/login");
+  for (const [legacy, canonical] of [["/admin-test", "/admin"], ["/admin-test/login", "/admin/login"],
+    ["/admin-test/preview?pageId=global", "/admin/preview?pageId=global"]]) {
+    const response = await fetch(origin+legacy, { redirect: "manual" });
+    assert.equal(response.status, 308);
+    const target = new URL(response.headers.get("location"), origin);
+    assert.equal(target.pathname+target.search, canonical);
+  }
+  check("canonical /admin login and legacy redirects preserve the preview query without loops");
   const apiHeaders = { origin, "x-cms-request": "editor", "content-type": "application/json" };
   assert.equal((await fetch(origin+"/api/cms/editor")).status, 401);
-  assert.equal((await fetch(origin+"/admin-test/preview")).status, 401);
+  assert.equal((await fetch(origin+"/admin/preview")).status, 401);
   check("compiled editor and preview routes deny missing sessions");
 
   // This unknown address can never trigger the real Resend transport.
@@ -76,9 +86,12 @@ try {
   const cookie = await issue();
   const api = (cookie, extra = {}) => fetch(origin+"/api/cms/editor?pageId=home", { headers: { ...apiHeaders, cookie }, ...extra });
   assert.equal((await api(cookie)).status, 200);
-  assert.equal((await fetch(origin+"/admin-test/preview", { headers: { cookie } })).status, 200);
-  const login = await fetch(origin+"/admin-test/login", { headers: { cookie }, redirect: "manual" });
-  assert.equal(login.status, 307); assert.equal(new URL(login.headers.get("location"), origin).pathname, "/admin-test");
+  const editor = await fetch(origin+"/admin", { headers: { cookie }, redirect: "manual" });
+  assert.equal(editor.status, 200); assert.match(editor.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+  const preview = await fetch(origin+"/admin/preview", { headers: { cookie } });
+  assert.equal(preview.status, 200); assert.match(preview.headers.get("content-security-policy"), /frame-ancestors 'self'/);
+  const login = await fetch(origin+"/admin/login", { headers: { cookie }, redirect: "manual" });
+  assert.equal(login.status, 307); assert.equal(new URL(login.headers.get("location"), origin).pathname, "/admin");
   assert.equal((await api(cookie, { method: "POST", headers: { ...apiHeaders, cookie, origin: "https://evil.example" }, body: "{}" })).status, 403);
   check("compiled API/page handlers accept the remembered browser, redirect login and reject CSRF");
 
@@ -89,7 +102,7 @@ try {
   const out = await fetch(origin+"/api/cms/session", { method: "DELETE", headers: { ...apiHeaders, cookie } });
   assert.equal(out.status, 200); assert.ok(out.headers.getSetCookie().every(value => /Max-Age=0/i.test(value)));
   assert.equal((await api(cookie)).status, 401);
-  assert.equal((await fetch(origin+"/admin-test/preview", { headers: { cookie } })).status, 401);
+  assert.equal((await fetch(origin+"/admin/preview", { headers: { cookie } })).status, 401);
   check("real logout revokes replayed cookies; session-state/revocation outages fail closed");
 
   const active = await issue(), now = Math.floor(Date.now()/1000), day = 86400;

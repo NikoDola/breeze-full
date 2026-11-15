@@ -40,7 +40,7 @@ export default function Login() {
         setStage("code"); setCode(""); setWait(result.resendAfter || 60);
         setNotice(result.message); codeInput.current?.focus();
       } else {
-        setCode(""); window.location.replace("/admin-test");
+        setCode(""); window.location.replace("/admin");
       }
     } catch { setError("We could not connect. Check your connection and try again."); }
     finally { setBusy(false); }

@@ -144,6 +144,15 @@ test("cooldowns and delivery errors/timeouts have the same generic response and 
     assert.equal((await s.verify(approved[0], failed.code, failed.cookie)).status, 401);
   }
   assert.equal((await s.db.prepare("SELECT COUNT(*) AS n FROM cms_email_login_challenges WHERE status = 'failed'").first()).n, 2);
+  const deliveryWarnings = s.warnings.map(value => JSON.parse(value)).filter(value => value.event === "cms.auth.email-delivery-unavailable");
+  assert.deepEqual(deliveryWarnings, [
+    { event: "cms.auth.email-delivery-unavailable", stage: "provider", reason: "rejected", providerStatus: 403 },
+    { event: "cms.auth.email-delivery-unavailable", stage: "provider", reason: "unavailable" },
+  ]);
+  const logs = JSON.stringify(s.warnings);
+  for (const privateValue of [approved[0], "private provider error", "secret provider details", process.env.RESEND_API_KEY, ...s.emails.map(value => value.code)]) {
+    assert.ok(!logs.includes(privateValue));
+  }
 });
 
 test("provider work happens after the response; latency and activation failures cannot expose approved emails", async t => {
@@ -154,6 +163,8 @@ test("provider work happens after the response; latency and activation failures 
   await s.flush();
   assert.equal(s.emails.length, 1);
   assert.equal((await s.db.prepare("SELECT status FROM cms_email_login_challenges").first()).status, "failed");
+  assert.deepEqual(s.warnings.map(value => JSON.parse(value)).find(value => value.event === "cms.auth.email-delivery-unavailable"),
+    { event: "cms.auth.email-delivery-unavailable", stage: "activation", reason: "unavailable", providerStatus: 200 });
   assert.equal((await s.verify(approved[0], s.emails[0].code, cookies(response)[0])).status, 401);
 });
 

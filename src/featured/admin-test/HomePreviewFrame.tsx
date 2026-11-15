@@ -16,7 +16,7 @@ export default function HomePreviewFrame({ document, viewport, sectionId, fillCo
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const width = fillContainer ? available.width : { desktop: 1280, tablet: 768, mobile: 390 }[viewport];
   const scale = Math.min(1, available.width / width);
-  const src = document.schemaVersion === 4 ? "/admin-test/preview?pageId=reviews" : document.schemaVersion === 6 ? `/admin-test/preview?pageId=${document.pageId}` : document.schemaVersion === 5 ? "/admin-test/preview?pageId=global" : "/admin-test/preview";
+  const src = document.schemaVersion === 4 ? "/admin/preview?pageId=reviews" : document.schemaVersion === 6 ? `/admin/preview?pageId=${document.pageId}` : document.schemaVersion === 5 ? "/admin/preview?pageId=global" : "/admin/preview";
   const send = useCallback(() => frame.current?.contentWindow?.postMessage({
     type: document.schemaVersion === 6 || document.schemaVersion === 4 ? "breeze.cms.content-preview" : document.schemaVersion === 5 ? "breeze.cms.global-preview" : "breeze.cms.home-preview", document,
   }, window.location.origin), [document]);

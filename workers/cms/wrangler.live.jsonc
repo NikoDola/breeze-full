@@ -7,7 +7,7 @@
   "vars": {
     "CMS_ENVIRONMENT": "live",
     "CMS_WRITES_ENABLED": "false",
-    "CMS_UPLOAD_ORIGIN": "https://breeze-full.vercel.app"
+    "CMS_UPLOAD_ORIGIN": "https://www.breezehc.com"
   },
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   "ratelimits": [

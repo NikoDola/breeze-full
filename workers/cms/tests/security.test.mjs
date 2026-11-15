@@ -67,7 +67,7 @@ test("client CMS requires explicit main/production scope, separate credentials a
   const { workerOrigin } = await loadServerModule(new URL("../../../src/lib/cms/worker.ts", import.meta.url));
   const saved = { ...process.env };
   try {
-    const live = "https://breeze-full.vercel.app", preview = "https://breeze-full-git-cms-testing-nikodolas-projects.vercel.app";
+    const live = "https://www.breezehc.com", preview = "https://breeze-full-git-cms-testing-nikodolas-projects.vercel.app";
     const password = randomBytes(32).toString("hex");
     Object.assign(process.env, { VERCEL: "1", VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main",
       CMS_LIVE_ENABLED: "true", CMS_LIVE_ORIGIN: live, CMS_AUTH_SECRET: password,
@@ -77,9 +77,13 @@ test("client CMS requires explicit main/production scope, separate credentials a
     assert.equal(cmsScope().oidcEnvironment, "production");
     assert.equal(cmsCacheTag("home"), "cms:live:breeze:page:home");
     assert.equal(workerOrigin(), process.env.CMS_WORKER_URL);
-    const headers = new Headers({ host: "breeze-full.vercel.app", origin: live, "x-cms-request": "editor",
+    const headers = new Headers({ host: "www.breezehc.com", origin: live, "x-cms-request": "editor",
       cookie: `${sessionCookieName()}=${await createEditorSession("breezehc@gmail.com")}` });
     assert.equal(await authorized(headers), true);
+    for (const host of ["breeze-full.vercel.app", "breezehc.com", "attacker.example"]) {
+      const alternate = new Headers(headers); alternate.set("host", host);
+      assert.equal(await authorized(alternate), false, `Reject noncanonical host ${host}`);
+    }
     assert.equal(await protectEditor(new Request(live + "/api/cms/editor", { method: "POST", headers })), null);
     headers.set("origin", preview);
     assert.equal((await protectEditor(new Request(live + "/api/cms/editor", { method: "POST", headers }))).status, 403);
@@ -89,6 +93,7 @@ test("client CMS requires explicit main/production scope, separate credentials a
     const baseline = { ...process.env };
     for (const overrides of [
       { CMS_LIVE_ENABLED: "false" }, { CMS_LIVE_ORIGIN: preview },
+      { CMS_LIVE_ORIGIN: "https://breeze-full.vercel.app" }, { CMS_LIVE_ORIGIN: "https://breezehc.com" },
       { CMS_AUTH_SECRET: "" }, { CMS_WORKER_URL: "https://breeze-test-api.nikodola.workers.dev" },
       { VERCEL_ENV: "preview" }, { VERCEL_GIT_COMMIT_REF: "cms-testing" }, { VERCEL: "" },
     ]) {
@@ -122,7 +127,7 @@ test("proof is dormant by default, retains isolated test support, and cannot be 
     process.env.CMS_PROOF_ENABLED = "true";
     assert.equal(cmsProofEnabled(), true, "Future Preview testing needs explicit opt-in");
     Object.assign(process.env, { CMS_LIVE_ENABLED: "true", VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main",
-      CMS_LIVE_ORIGIN: "https://breeze-full.vercel.app", CMS_WORKER_URL: "https://breeze-live-api.nikodola.workers.dev" });
+      CMS_LIVE_ORIGIN: "https://www.breezehc.com", CMS_WORKER_URL: "https://breeze-live-api.nikodola.workers.dev" });
     assert.equal(cmsProofEnabled(), false);
     assert.equal(cmsPageEnabled("cms-proof"), false);
     assert.equal(cmsPageEnabled("home"), true);

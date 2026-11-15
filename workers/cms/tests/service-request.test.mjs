@@ -29,7 +29,7 @@ test("server rendering never starts the booking app; direct booking and phone fa
   assert.match(html, /href="https:\/\/book.housecallpro.com\/lead-form\//);
   assert.match(html, /href="tel:/);
   assert.match(html, /Load service form/);
-  pathname = "/admin-test/preview";
+  pathname = "/admin/preview";
   const preview = renderToStaticMarkup(React.createElement(Form));
   assert.doesNotMatch(preview, /<iframe|Load service form/);
   assert.match(preview, /Submissions are disabled/);
@@ -132,7 +132,7 @@ test("deep links and manual loading work without waiting for visibility", async 
 });
 
 test("CMS preview never observes or activates the live booking form", async t => {
-  const { container, observers } = await mount(t, { path: "/admin-test/preview", hash: "#service-form" });
+  const { container, observers } = await mount(t, { path: "/admin/preview", hash: "#service-form" });
   assert.equal(observers.length, 0);
   await React.act(async () => container.querySelector("#service-form").dispatchEvent(new window.Event("breeze:load-service-form")));
   assert.equal(container.querySelector("iframe"), null);

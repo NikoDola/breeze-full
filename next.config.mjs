@@ -11,12 +11,15 @@ const mediaHostname = process.env.VERCEL && process.env.VERCEL_ENV === "producti
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [{ source: "/admin-test/:path*", destination: "/admin/:path*", permanent: true }];
+  },
   async headers() {
     return [
       ...["/admin/:path*", "/admin-test/:path*", "/api/cms/editor/:path*", "/api/cms/media/:path*", "/api/cms/session/:path*"].map(source => ({
         source, headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
       })),
-      { source: "/admin-test/preview", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
+      { source: "/admin/preview", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
     ];
   },
   images: {

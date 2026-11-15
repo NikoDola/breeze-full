@@ -57,7 +57,7 @@ export default function AdminShell({ pageId, onPageChange, onLeave, disabled, ch
       const response = await fetch("/api/cms/session", { method: "DELETE", credentials: "same-origin",
         headers: { "x-cms-request": "editor" }, cache: "no-store" });
       if (!response.ok) throw new Error("Sign-out failed.");
-      window.location.replace("/admin-test/login");
+      window.location.replace("/admin/login");
     } catch { setSignOutError("Could not sign out. Please try again."); setSigningOut(false); }
   }
 

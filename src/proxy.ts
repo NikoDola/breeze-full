@@ -7,11 +7,11 @@ export async function proxy(request: NextRequest) {
   const isPage = !request.nextUrl.pathname.startsWith("/api/");
   // API handlers authorize independently, once per request. Do not spend two
   // throttle tokens (proxy + handler) for one save, publication or image request.
-  const isLogin = request.nextUrl.pathname === "/admin-test/login";
+  const isLogin = request.nextUrl.pathname === "/admin/login";
   let denied = isPage && !isLogin ? await protectEditorRequest(request) : null;
-  if (denied?.status === 401 && request.nextUrl.pathname !== "/admin-test/preview" &&
+  if (denied?.status === 401 && request.nextUrl.pathname !== "/admin/preview" &&
     request.headers.get("host") === new URL(cmsOrigin()!).host) {
-    denied = NextResponse.redirect(new URL("/admin-test/login", request.url));
+    denied = NextResponse.redirect(new URL("/admin/login", request.url));
   }
   const requestHeaders = new Headers(request.headers);
   let policy: string | undefined;

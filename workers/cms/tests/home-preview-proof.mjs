@@ -56,8 +56,8 @@ async function verifyPageAndEditor(revisionId) {
   }
   report.cachedResponse = { cache: cached.cache, ms: cached.ms };
   assert.equal(cached.cache, "HIT");
-  const admin = await request("/admin-test", auth); assert.ok(admin.body.includes("Homepage"));
-  assert.ok((await request("/admin-test/preview", auth)).body.includes("heating-cooling"));
+  const admin = await request("/admin", auth); assert.ok(admin.body.includes("Homepage"));
+  assert.ok((await request("/admin/preview", auth)).body.includes("heating-cooling"));
   check("Cached homepage HIT and protected editor/frame accessible");
 }
 let baseline, probe;

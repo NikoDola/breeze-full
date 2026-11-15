@@ -5,7 +5,7 @@ import { cmsProofEnabled } from "@/lib/cms/scope";
 import Editor from "./Editor";
 import { adminFont } from "./font";
 export const metadata = { title: "Breeze CMS", robots: { index: false, follow: false } };
-export default async function AdminTestPage() {
+export default async function AdminPage() {
   if (!await authorized(await headers())) notFound();
   return <div className={adminFont.variable}><Editor proofEnabled={cmsProofEnabled()} /></div>;
 }

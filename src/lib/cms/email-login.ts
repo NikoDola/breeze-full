@@ -70,6 +70,7 @@ export async function requestEmailCode(request: Request, suppliedEmail: string) 
 }
 
 async function deliverCode(email: string, id: string, code: string, apiKey: string) {
+  let stage = "provider", reason = "unavailable", providerStatus: number | undefined;
   try {
     if (loginEmailAllowed(email)) {
       const templateId = process.env.RESEND_LOGIN_TEMPLATE_ID?.trim() || "admin-verification-code";
@@ -80,17 +81,22 @@ async function deliverCode(email: string, id: string, code: string, apiKey: stri
           template: { id: templateId, variables: { CODE: code } },
         }),
       });
+      providerStatus = sent.status;
+      reason = sent.ok ? "unconfirmed" : "rejected";
       const delivery = await sent.json();
       if (!sent.ok || typeof delivery?.id !== "string" || !delivery.id) throw new Error("Email delivery was not confirmed.");
     }
     // Unknown inboxes get a dummy challenge, never an email or an authorized session.
     // Its failed-code responses and limits match those of a delivered challenge.
+    stage = "activation"; reason = "unavailable";
     const completed = await worker("complete", { id, status: "sent" });
     if (completed.updated !== true) throw new Error("Email sign-in activation failed.");
   } catch {
     // A timeout may have sent an email. Invalidate its code; never resend automatically.
     try { await worker("complete", { id, status: "failed" }); } catch { /* Pending codes cannot authenticate and expire automatically. */ }
-    console.warn(JSON.stringify({ event: "cms.auth.email-delivery-unavailable" }));
+    // Fixed categories and HTTP status help diagnosis without logging provider
+    // bodies, addresses, codes, cookies or credentials.
+    console.warn(JSON.stringify({ event: "cms.auth.email-delivery-unavailable", stage, reason, providerStatus }));
   }
 }
 
