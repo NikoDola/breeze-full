@@ -16,10 +16,11 @@ import GalleryContent from "./GalleryContent";
 import ServiceNavigation from "./ServiceNavigation";
 import { contentDefinitions, contentText as t, contentItems as items, type ContentDocument } from "../../../cms/shared/content";
 import type { SiteData } from "@/lib/site";
+import type { ImageReference } from "../../../cms/shared/media";
 import navigation from "./service-navigation.module.css";
 import { heroImageSource } from "@/lib/cms/hero-image";
 
-export type ServiceSummary = { slug: string; title: string; icon: string; image: string; tagline: string; blurb: string; revisionId?: string; version?: number };
+export type ServiceSummary = { slug: string; title: string; icon: string; image: string; heroImage?: ImageReference | null; tagline: string; blurb: string; revisionId?: string; version?: number };
 export default function ContentPageView({ document, site, services = [], offerSlug, preview, mediaOrigin }: { document: ContentDocument; site: SiteData; services?: ServiceSummary[]; offerSlug?: string; preview?: boolean; mediaOrigin?: string }) {
   const definition = contentDefinitions[document.pageId], c = document.content;
   const heroImage = heroImageSource(document.heroImage, definition.image, preview, mediaOrigin);
@@ -28,7 +29,7 @@ export default function ContentPageView({ document, site, services = [], offerSl
   if (definition.family === "why") return <WhyContent content={c} site={site} services={services} heroImage={heroImage} />;
   if (definition.family === "contact") return <ContactContent content={c} site={site} heroImage={heroImage} />;
   if (definition.family === "emergency") return <EmergencyContent content={c} site={site} heroImage={heroImage} />;
-  if (definition.family === "services") return <ServicesContent content={c} site={site} services={services} heroImage={heroImage} />;
+  if (definition.family === "services") return <ServicesContent content={c} site={site} services={services} heroImage={heroImage} preview={preview} mediaOrigin={mediaOrigin} />;
   if (definition.family === "gallery") return <GalleryContent content={c} site={site} preview={preview} mediaOrigin={mediaOrigin} heroImage={heroImage} />;
   if (definition.family === "legal") return <LegalContent site={site} title={t(c, "heading")} effectiveLabel={t(c, "effectiveLabel")} intro={t(c, "intro")} showIntegrationDisclosure={document.pageId === "privacy-policy"} heroImage={heroImage} sections={items(c, "sections").map(section => ({ heading: t(section, "heading"), paragraphs: t(section, "paragraphs") ? t(section, "paragraphs").split("\n\n") : undefined, items: t(section, "items") ? t(section, "items").split("\n").filter(Boolean) : undefined }))} />;
   function contactText(text: string) {
@@ -39,10 +40,12 @@ export default function ContentPageView({ document, site, services = [], offerSl
   const relatedLabels: Record<string, string> = { "energy-audits": "Energy audits", "why-choose-breeze": "Why Choose Breeze", "meet-the-hvac-experts": "Meet the HVAC experts", "going-green": "Going green", careers: "Careers", "contact-us": "Contact us" };
   const serviceAction = document.pageId === "comfort-club" ? {
     label: "Join Comfort Club", placement: "club_inquiry",
-    details: "Mention Comfort Club in your request. Breeze will follow up to discuss the plan and next steps.",
+    href: site.membershipHref ?? "/contact-us?request=comfort-club#service-form",
+    details: "Send a membership inquiry and Breeze will follow up to discuss the plan and next steps.",
   } : document.pageId === "indoor-quality" ? {
     label: "Schedule Your Indoor Air Quality Assessment",
-    details: "Mention indoor air quality in your request. Breeze will follow up to arrange an assessment.",
+    href: site.assessmentHref ?? "/contact-us?request=indoor-quality#service-form",
+    details: "Request an indoor air quality assessment and Breeze will follow up about scheduling.",
   }
     : null;
   return <>
@@ -60,7 +63,7 @@ export default function ContentPageView({ document, site, services = [], offerSl
           {serviceAction && <p className="service-page-copy-1">{serviceAction.details}</p>}
           <div className="service-page-layout-3">
             <a href={site.phoneHref} className="service-page-button-1"><Icon name="phone" className="service-page-icon-2" />{site.phone}</a>
-            <Link href={serviceAction ? "/contact-us#service-form" : "/contact-us"} className="service-page-button-2" data-breeze-placement={serviceAction?.placement}>{serviceAction?.label ?? site.sharedCopy.service.requestLabel}</Link>
+            <Link href={serviceAction?.href ?? "/contact-us"} className="service-page-button-2" data-breeze-placement={serviceAction?.placement}>{serviceAction?.label ?? site.sharedCopy.service.requestLabel}</Link>
           </div>
         </div></div></div>
         <div className="service-page-card-3"><span className="service-page-badge-3"><Icon name="bolt" className="service-page-icon-4" /></span><h3 className="service-page-heading-3">{site.sharedCopy.service.emergencyHeading}</h3><p className="service-page-copy-2">{site.sharedCopy.service.emergencyBody}</p><Link href="/emergency" className="service-page-link-2">{site.sharedCopy.service.emergencyLinkLabel}<Icon name="arrow" className="service-page-icon-5" /></Link></div>

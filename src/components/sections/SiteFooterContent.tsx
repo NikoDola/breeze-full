@@ -6,7 +6,7 @@ import { PrivacyChoices } from "@/components/analytics/ClarityProvider";
 
 const footerLinks = [
   ["HVAC", "/services"], ["Promotions", "/promotions"],
-  ["Emergency", "/emergency"], ["Client", "/reviews"],
+  ["Emergency", "/emergency"], ["Reviews", "/reviews"],
   ["About us", "/about-us"], ["Gallery", "/gallery"],
 ] as const;
 

@@ -23,9 +23,10 @@ Editable fields:
   from 0 to 9999999, entered without commas). These are updated manually from
   Google; there is no automatic Google connection. Visible stars and the link's
   accessible description follow the entered rating and count.
-- Service request and call button labels. Destinations remain the service request
-  section and the phone number in Global settings. The call label is followed by
-  that phone number automatically.
+- Service request and call button labels. The service request label applies to
+  the website form. When a native scheduling link is configured, the hero uses
+  “Schedule Service Now” and opens that link. The call button uses the phone
+  number in Business details.
 
 The hero's photographs, responsive preloads, Google mark, wind animation,
 experience badge, layout and styling remain controlled by the project. There is
@@ -37,9 +38,9 @@ layout overrides in the hero document.
 On the December feature branch, template version 4 adds an editable
 Comfort Club slot between Heating & cooling and Contact. Existing templates
 1–3 retain their public rendering. The slot starts hidden when editing an old
-document, and is visible in the feature branch’s fallback homepage. Before
-writing v4 drafts, deploy compatible Worker and Next readers. Roll back to a
-compatible reader or restore a v1–v3 document first.
+document, and is visible in both the fallback homepage and first-time CMS
+imports. Deploy compatible Worker and Next readers before first-time imports or
+v4 saves. Roll back with a compatible reader or restore a v1–v3 document first.
 
 `schemaVersion: 2` remains unchanged. Homepage template version 3 adds the required
 `hero` slot (`type: breeze.hero`, section version 2) alongside the four existing

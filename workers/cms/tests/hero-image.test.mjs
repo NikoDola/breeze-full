@@ -65,6 +65,26 @@ test("every interior hero renders its override, defaults restore, and seasonal b
   assert.ok(hero(render(View, { document: promotions, offerSlug: "winter-promotions", preview: true })).includes(`/api/cms/media/${placement.assetId}/master`));
   assert.ok(hero(render(View, { document: promotions, offerSlug: "summer-promotions" })).includes("/images/summer-promotions.jpg"));
   assert.match(render(View, { document: promotions, offerSlug: "winter-promotions", preview: true }), /src="[^"]*(?:%2Fimages%2F|\/images\/)winter-promotions\.jpg/, "offer body photo is unchanged");
+  const oldNotice = { ...promotions, content: { ...promotions.content, noticeMiddle: "— and", noticeEnd: "members get priority service year-round." } };
+  assert.match(render(View, { document: oldNotice }), /membership and current plan benefits/);
+  assert.doesNotMatch(render(View, { document: oldNotice }), /priority service year-round/);
+  assert.match(render(View, { document: { ...oldNotice, content: { ...oldNotice.content, noticeEnd: "members can ask about the current terms." } } }), /members can ask about the current terms/);
+
+  const service = { slug: "heating", title: "Heating", image: contentDefinitions.heating.image, heroImage: placement, icon: "fire", tagline: "", blurb: "" };
+  const directory = contentDefinitions.services.seed;
+  const preview = render(View, { document: directory, services: [service], preview: true });
+  assert.ok(preview.includes(`/api/cms/media/${placement.assetId}/master`));
+  assert.ok(preview.includes(`alt="${placement.alt}"`));
+  const restored = render(View, { document: directory, services: [{ ...service, heroImage: null }] });
+  assert.ok(restored.includes(encodeURIComponent(service.image)));
+  assert.ok(!restored.includes(placement.assetId));
+
+  for (const [pageId, setting] of [["comfort-club", "membershipHref"], ["indoor-quality", "assessmentHref"]]) {
+    const document = contentDefinitions[pageId].seed;
+    const dedicated = "https://book.housecallpro.com/lead-form/Breeze/example";
+    assert.ok(render(View, { document }).includes(`/contact-us?request=${pageId}#service-form`));
+    assert.ok(render(View, { document, site: { ...site, [setting]: dedicated } }).includes(`href="${dedicated}"`));
+  }
 });
 
 test("hero uploads remain private until atomic publication and replacements retain history", async t => {

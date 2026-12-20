@@ -235,6 +235,8 @@ test("hero drafts remain private until published, reject stale or invalid saves,
   const db = await mf.getD1Database("DB"); await migrate(db);
   await admin(mf, "import", { pageId: "home" });
   const old = await (await admin(mf, "publish", { pageId: "home", expectedVersion: 1 })).json();
+  assert.equal(old.publication.document.slots.comfortClub.content.enabled, true);
+  assert.match(old.publication.document.slots.hero.content.intro, /Professional heating/);
   const oldRevision = await db.prepare("SELECT document_json FROM cms_revisions WHERE id = ?").bind(old.publication.revisionId).first();
   const document = editableHome(old.publication.document);
   Object.assign(document.slots.hero.content, { googleReviewCount: "180", googleRating: "4.9", buttonText: "Request service" });

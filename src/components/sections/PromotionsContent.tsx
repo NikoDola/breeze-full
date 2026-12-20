@@ -5,7 +5,7 @@ import CtaBandContent from "./CtaBandContent";
 import PromoPageContent from "./PromoPageContent";
 import Icon from "@/components/ui/Icon";
 import type { SiteData } from "@/lib/site";
-import { contentText as t, contentItems as items, type ContentDocument } from "../../../cms/shared/content";
+import { contentDefinitions, contentText as t, contentItems as items, type ContentDocument } from "../../../cms/shared/content";
 import promotionSource from "@/content/promotions.json";
 import { heroImageSource } from "@/lib/cms/hero-image";
 import type { OfferHeroImages } from "../../../cms/shared/hero-image";
@@ -18,6 +18,9 @@ export default function PromotionsContent({ document, site, offerSlug, heroImage
     const design = promotionSource.items.find(item => item.slug === offerSlug)!;
     return <PromoPageContent site={site} title={t(item, "heading")} tagline={t(item, "tagline")} offer={t(item, "offer")} code={t(item, "code")} image={design.image} heroImage={heroImageSource(document.offerHeroImages?.[offerSlug as keyof OfferHeroImages], design.image, preview, mediaOrigin)} icon={design.icon} blurb={t(item, "body")} otherHref={design.otherHref} otherLabel={t(item, "relatedLabel")} />;
   }
+  // Older publications may still contain the original stock membership promise.
+  const notice = c.noticeMiddle === "— and" && c.noticeEnd === "members get priority service year-round."
+    ? contentDefinitions.promotions.seed.content : c;
   return (
     <>
       <PageHero
@@ -77,14 +80,14 @@ export default function PromotionsContent({ document, site, offerSlug, heroImage
             >
               {t(c, "financingLabel")}
             </Link>{" "}
-            {t(c, "noticeMiddle")}{" "}
+            {t(notice, "noticeMiddle")}{" "}
             <Link
               href="/comfort-club"
               className="promotions-link-3"
             >
               {t(c, "clubLabel")}
             </Link>{" "}
-            {t(c, "noticeEnd")}
+            {t(notice, "noticeEnd")}
           </p>
         </div>
       </section>

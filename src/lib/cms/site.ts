@@ -10,5 +10,7 @@ export const getSite = cache(async (): Promise<SiteData> => {
     ...(publication ? withGlobalSettings(publication.document) : site),
     bookingHref: housecallBookingLink(process.env.HOUSECALL_PRO_BOOKING_URL),
     estimateHref: housecallBookingLink(process.env.HOUSECALL_PRO_ESTIMATE_URL, true),
+    membershipHref: housecallBookingLink(process.env.HOUSECALL_PRO_MEMBERSHIP_URL, true),
+    assessmentHref: housecallBookingLink(process.env.HOUSECALL_PRO_IAQ_URL, true),
   };
 });

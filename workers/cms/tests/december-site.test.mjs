@@ -43,7 +43,10 @@ test("local business markup preserves the configured details and escapes script 
 });
 
 test("tracking sends click intent only, ignores query text and stops after withdrawal", async () => {
-  const dom = new JSDOM('<div id="root"></div><a id="estimate" data-breeze-placement="home_estimate" href="tel:+15555550100">Estimate</a>', {
+  const dom = new JSDOM(`<div id="root"></div>
+    <a id="estimate" data-breeze-placement="home_estimate" href="tel:+15555550100">Estimate</a>
+    <a id="explore" data-breeze-placement="home_club" href="/comfort-club">Explore the Club</a>
+    <a id="inquiry" data-breeze-placement="club_inquiry" href="/contact-us?request=comfort-club#service-form">Join</a>`, {
     url: "https://example.com/?private=example",
   });
   const globals = { window: dom.window, document: dom.window.document, Element: dom.window.Element, IS_REACT_ACT_ENVIRONMENT: true };
@@ -53,17 +56,18 @@ test("tracking sends click intent only, ignores query text and stops after withd
   const id = "G-EXAMPLE";
   try {
     await React.act(async () => mounted.render(React.createElement(Tracking, { id })));
-    const estimate = document.getElementById("estimate");
-    estimate.addEventListener("click", event => event.preventDefault());
-    estimate.click();
+    for (const link of document.querySelectorAll("a")) {
+      link.addEventListener("click", event => event.preventDefault());
+      link.click();
+    }
     const events = () => window.dataLayer.filter(row => row[0] === "event").map(row => Array.from(row));
-    assert.deepEqual(events().map(row => row[1]), ["phone_click", "estimate_click"]);
+    assert.deepEqual(events().map(row => row[1]), ["phone_click", "estimate_click", "membership_explore_click", "membership_click"]);
     assert.equal(events()[1][2].page_location, "https://example.com/");
     assert.equal(events()[1][2].placement, "home_estimate");
     assert.doesNotMatch(JSON.stringify(events()), /555555|private=/);
     disableConversionTracking(id);
-    estimate.click();
-    assert.equal(events().length, 2);
+    document.getElementById("inquiry").click();
+    assert.equal(events().length, 4);
   } finally {
     await React.act(async () => mounted.unmount());
     dom.window.close();

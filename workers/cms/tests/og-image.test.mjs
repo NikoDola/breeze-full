@@ -88,7 +88,15 @@ test("sharing metadata uses public media URLs and keeps the selected image out o
   }
   delete process.env.CMS_WORKER_URL;
   assert.equal(pageMetadata("Heating", "Description", "/images/Guy-working.jpg").openGraph.images[0].url, "/images/Guy-working.jpg");
-  for (const image of [undefined, null]) assert.deepEqual(pageMetadata("Heating", "Description", image), { title: "Heating", description: "Description" });
+  for (const image of [undefined, null]) {
+    const metadata = pageMetadata("Heating", "Description", image);
+    assert.equal(metadata.openGraph.title, "Heating");
+    assert.equal(metadata.openGraph.description, "Description");
+    assert.equal(metadata.openGraph.images, undefined);
+    assert.equal(metadata.twitter.card, "summary");
+    assert.equal(metadata.twitter.title, "Heating");
+    assert.equal(metadata.twitter.images, undefined);
+  }
 });
 
 test("Search settings selects, replaces and removes OG images through the existing upload library", async t => {

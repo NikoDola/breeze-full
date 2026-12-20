@@ -59,6 +59,17 @@ test("homepage and contact-area previews show live draft contacts without unrela
     assert.ok(container.querySelector("#area"));
     assert.ok(container.textContent.includes(initialDocument.slots.contact.content.intro));
     assert.ok(!container.textContent.includes("Contact & social links"));
+    const more = container.querySelector('button[aria-controls="more-submenu"]');
+    const hover = new window.MouseEvent("pointerover", { bubbles: true });
+    Object.defineProperty(hover, "pointerType", { value: "mouse" });
+    await React.act(async () => more.dispatchEvent(hover));
+    assert.equal(more.getAttribute("aria-expanded"), "false");
+    await React.act(async () => more.click());
+    assert.equal(more.getAttribute("aria-expanded"), "true");
+    container.querySelector("#more-submenu a").focus();
+    await React.act(async () => document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    assert.equal(document.activeElement, more);
+    assert.equal(more.getAttribute("aria-expanded"), "false");
     const draft = { ...globalSeed, phone: "615-555-0123", email: "draft@example.com", formRecipientEmail: "requests@example.com",
       socials: [{ platform: "instagram", href: "https://www.instagram.com/breeze_test/" }] };
     await send(draft);
@@ -87,8 +98,10 @@ test("homepage and contact-area previews show live draft contacts without unrela
     assert.equal(submit.defaultPrevented, true);
     assert.equal(container.querySelector(".form-status"), null, "Preview cannot prepare or send service requests");
 
+    const bookingHref = "https://book.housecallpro.com/book/Breeze/sample";
+    const estimateHref = "https://book.housecallpro.com/lead-form/Breeze/estimate";
     await React.act(async () => mounted.render(React.createElement(HomePreview, {
-      key: "global", mode: "global", site: withGlobalSettings(globalSeed), initialDocument,
+      key: "global", mode: "global", site: { ...withGlobalSettings(globalSeed), bookingHref, estimateHref }, initialDocument,
     })));
     assert.equal(container.querySelector(".hero"), null, "Global starts with the footer instead of the full homepage");
     assert.equal(container.querySelector("#heating-cooling"), null);
@@ -121,6 +134,10 @@ test("homepage and contact-area previews show live draft contacts without unrela
       assert.equal(container.querySelector("#reviews"), null, location);
       assert.equal(container.querySelector("#area"), null, location);
     }
+    await choose("Hero");
+    assert.equal(container.querySelector(".hero-buttons a").getAttribute("href"), bookingHref);
+    assert.match(container.querySelector(".hero-buttons a").textContent, /^Schedule Service Now/);
+    assert.equal(container.querySelector(".hero-estimate").getAttribute("href"), estimateHref);
     await choose("Contact location");
     const locationDraft = structuredClone(draft);
     locationDraft.address.street = "125 Test Street";

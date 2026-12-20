@@ -10,7 +10,7 @@ import { cmsOrigin } from "@/lib/cms/scope";
 export async function generateMetadata() {
   const publication = await getPublishedReviews();
   const page = publication?.document.page ?? reviewPageDefaults;
-  return pageMetadata(page.seoTitle, page.seoDescription, publication?.document.ogImage);
+  return { ...pageMetadata(page.seoTitle, page.seoDescription, publication?.document.ogImage), alternates: { canonical: "/reviews" } };
 }
 export default async function Page() {
   const [publication, site] = await Promise.all([getPublishedReviews(), getSite()]);

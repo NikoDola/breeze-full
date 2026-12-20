@@ -2,7 +2,7 @@ import {
   InputError, expectedVersion, importLegacy, pageDefinition, pages,
   readBody, record, validatePageDocument, type Document, type DeliveryClaim, type PageId,
 } from "../../../cms/shared/contract";
-import { homeSeed, HOME_SOURCE_ID } from "../../../cms/shared/home-seed";
+import { decemberHomeSeed, HOME_SOURCE_ID } from "../../../cms/shared/home-seed";
 import { createReviewsSeed, globalSeed } from "../../../cms/shared/collection-seeds";
 import { validateHomeDocument } from "../../../cms/shared/home";
 import { contentDefinitions, isContentPage } from "../../../cms/shared/content";
@@ -81,7 +81,7 @@ async function editorState(env: Env, pageId: PageId) {
 }
 async function importContent(env: Env, pageId: PageId, source: unknown) {
   const currentHome = pageId === "reviews" ? await readPublication(env, "home") : null;
-  const original = isContentPage(pageId) ? contentDefinitions[pageId].seed : pageId === "home" ? homeSeed : pageId === "reviews" ? createReviewsSeed(currentHome ? validateHomeDocument(JSON.parse(currentHome.document_json)) : homeSeed) : pageId === "global" ? globalSeed : source;
+  const original = isContentPage(pageId) ? contentDefinitions[pageId].seed : pageId === "home" ? decemberHomeSeed : pageId === "reviews" ? createReviewsSeed(currentHome ? validateHomeDocument(JSON.parse(currentHome.document_json)) : decemberHomeSeed) : pageId === "global" ? globalSeed : source;
   const document = pageId === "cms-proof" ? importLegacy(original) : validatePageDocument(pageId, original);
   const sourceId = pageId === "home" ? HOME_SOURCE_ID : pageId === "cms-proof" ? "home-hero" : `${pageId}-baseline-v1`, now = new Date().toISOString();
   // All inserts are in one transaction; repeated imports never overwrite an edited draft.

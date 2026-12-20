@@ -37,13 +37,18 @@ export const site = {
   socials: (data.socials ?? []) as Social[],
 };
 
-export type SiteData = typeof site & { bookingHref?: string; estimateHref?: string };
-export function withGlobalSettings(global: GlobalDocument): SiteData {
+export type SiteData = typeof site & {
+  bookingHref?: string;
+  estimateHref?: string;
+  membershipHref?: string;
+  assessmentHref?: string;
+};
+export function withGlobalSettings(global: GlobalDocument, base: SiteData = site): SiteData {
   const digits = global.phone.replace(/\D/g, "");
   const phoneDigits = !global.phone.startsWith("+") && digits.length === 10 ? `1${digits}` : digits;
   const formRecipientEmail = global.formRecipientEmail ?? global.email;
   const address = global.address ?? site.address;
-  return { ...site, address, globalLocation: Boolean(global.address || global.mapsHref), addressLine: addressText(address), mapEmbed: locationEmbed(address), mapsHref: global.mapsHref ?? directionsLink(address), phone: global.phone, phoneHref: `tel:+${phoneDigits}`, email: global.email,
+  return { ...base, address, globalLocation: Boolean(global.address || global.mapsHref), addressLine: addressText(address), mapEmbed: locationEmbed(address), mapsHref: global.mapsHref ?? directionsLink(address), phone: global.phone, phoneHref: `tel:+${phoneDigits}`, email: global.email,
     sharedCopy: global.sharedCopy ?? defaultSharedCopy,
     formRecipientEmail, formRecipientHref: `mailto:${encodeURIComponent(formRecipientEmail).replace("%40", "@")}`,
     emailHref: `mailto:${encodeURIComponent(global.email).replace("%40", "@")}`, socials: global.socials.map(link => ({ ...link, label: socialPlatforms[link.platform].label })) };

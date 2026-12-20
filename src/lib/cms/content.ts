@@ -8,7 +8,7 @@ import { pageMetadata } from "./metadata";
 
 export const getServiceSummaries = cache(async () => Promise.all((Object.keys(serviceLabels) as (keyof typeof serviceLabels)[]).map(async slug => {
   const { document, publication } = await getContentPage(slug), content = document.content;
-  return { slug, title: contentText(content, "heading"), tagline: contentText(content, "tagline"), blurb: contentText(content, "summary"), icon: contentDefinitions[slug].icon, image: contentDefinitions[slug].image, revisionId: publication?.revisionId, version: publication?.version };
+  return { slug, title: contentText(content, "heading"), tagline: contentText(content, "tagline"), blurb: contentText(content, "summary"), icon: contentDefinitions[slug].icon, image: contentDefinitions[slug].image, heroImage: document.heroImage, revisionId: publication?.revisionId, version: publication?.version };
 })));
 export async function contentMetadata(pageId: ContentPageId, offerSlug?: string) {
   const { document } = await getContentPage(pageId);

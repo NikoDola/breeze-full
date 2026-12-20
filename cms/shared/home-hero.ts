@@ -49,7 +49,7 @@ export const legacyHomeHeroSchema: SectionSchema = {
     intro: { kind: "text", label: "Introduction", max: 300, multiline: true, help: "Line breaks appear on the website." },
     googleRating: { kind: "text", label: "Google rating", max: 3, format: "google-rating", help: "Enter the current rating from 0 to 5, for example 4.9. Update this manually from Google." },
     googleReviewCount: { kind: "text", label: "Google review count", max: 7, format: "review-count", help: "Enter the current total as a whole number, for example 180. This does not sync automatically." },
-    buttonText: { kind: "text", label: "Service request button text", max: 60 },
+    buttonText: { kind: "text", label: "Service request button text", max: 60, help: "Used for the website request form. When online booking is configured, the button reads Schedule Service Now." },
     phoneButtonText: { kind: "text", label: "Call button text", max: 40, help: "The phone number is added from Global settings." },
   },
 };

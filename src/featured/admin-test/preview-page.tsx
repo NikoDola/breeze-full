@@ -9,7 +9,7 @@ import { getServiceSummaries } from "@/lib/cms/content";
 import { contentDefinitions, contentText, isContentPage } from "../../../cms/shared/content";
 import ContentPreview from "./ContentPreview";
 import { createReviewsSeed } from "../../../cms/shared/collection-seeds";
-import { homeSeed } from "../../../cms/shared/home-seed";
+import { decemberHomeSeed } from "../../../cms/shared/home-seed";
 import { site as defaultSite } from "@/lib/site";
 import { serviceLabels } from "@/lib/service-labels";
 
@@ -27,7 +27,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
   const pageId = (await searchParams).pageId ?? "home";
   if (pageId === "reviews") {
     const [reviews, site, home] = await Promise.all([getPublishedReviews().catch(() => null), getSite().catch(() => defaultSite), getPublishedHome().catch(() => null)]);
-    return <ContentPreview initialDocument={reviews?.document ?? createReviewsSeed(home?.document ?? homeSeed)} site={site} services={[]} home={home?.document ?? homeSeed} />;
+    return <ContentPreview initialDocument={reviews?.document ?? createReviewsSeed(home?.document ?? decemberHomeSeed)} site={site} services={[]} home={home?.document ?? decemberHomeSeed} />;
   }
   if (isContentPage(pageId)) {
     const [{ document }, site, services] = await Promise.all([
@@ -39,5 +39,5 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
   if (pageId !== "global" && pageId !== "home") notFound();
   const mode = pageId;
   const [site, reviews, home] = await Promise.all([getSite().catch(() => defaultSite), getPublishedReviews().catch(() => null), getPublishedHome().catch(() => null)]);
-  return <HomePreview site={site} reviews={reviews?.document} initialDocument={home?.document ?? homeSeed} mode={mode} />;
+  return <HomePreview site={site} reviews={reviews?.document} initialDocument={home?.document ?? decemberHomeSeed} mode={mode} />;
 }

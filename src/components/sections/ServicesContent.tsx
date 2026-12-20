@@ -7,8 +7,11 @@ import { contentText as t, type ContentRecord } from "../../../cms/shared/conten
 import type { SiteData } from "@/lib/site";
 import type { ServiceSummary } from "./ContentPageView";
 import { contentDefinitions } from "../../../cms/shared/content";
+import { heroImageSource } from "@/lib/cms/hero-image";
 const design = contentDefinitions["services"];
-export default function ServicesContent({ content: c, site, services, heroImage = design.image }: { content: ContentRecord; site: SiteData; services: ServiceSummary[]; heroImage?: string }) {
+export default function ServicesContent({ content: c, site, services, heroImage = design.image, preview = false, mediaOrigin }: {
+  content: ContentRecord; site: SiteData; services: ServiceSummary[]; heroImage?: string; preview?: boolean; mediaOrigin?: string;
+}) {
 
   return (
     <>
@@ -25,8 +28,9 @@ export default function ServicesContent({ content: c, site, services, heroImage 
             >
               <div className="services-block-1">
                 <Image
-                  src={s.image}
-                  alt={s.title}
+                  src={heroImageSource(s.heroImage, s.image, preview, mediaOrigin)}
+                  alt={s.heroImage && typeof s.heroImage !== "string" ? s.heroImage.alt : ""}
+                  unoptimized={preview && !!s.heroImage && typeof s.heroImage !== "string"}
                   width={800}
                   height={450}
                   className="services-image-1"

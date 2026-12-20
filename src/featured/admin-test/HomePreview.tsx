@@ -6,12 +6,12 @@ import SiteHeader from "@/components/sections/SiteHeader";
 import SiteFooterContent from "@/components/sections/SiteFooterContent";
 import SiteProvider from "@/components/sections/SiteContext";
 import GlobalPreview from "./GlobalPreview";
-import { homeSeed } from "../../../cms/shared/home-seed";
+import { decemberHomeSeed } from "../../../cms/shared/home-seed";
 import { validateHomeDocument, type HomeDocument } from "../../../cms/shared/home";
 import { validateGlobal, type ReviewsDocument } from "../../../cms/shared/collections";
 import { withGlobalSettings, type SiteData } from "@/lib/site";
 
-export default function HomePreview({ reviews, site, initialDocument = homeSeed, mode = "home" }: { reviews?: ReviewsDocument; site: SiteData; initialDocument?: HomeDocument; mode?: "home" | "global" }) {
+export default function HomePreview({ reviews, site, initialDocument = decemberHomeSeed, mode = "home" }: { reviews?: ReviewsDocument; site: SiteData; initialDocument?: HomeDocument; mode?: "home" | "global" }) {
   const [content, setContent] = useState<HomeDocument>(initialDocument);
   const [previewSite, setPreviewSite] = useState(site);
   useEffect(() => {
@@ -29,7 +29,10 @@ export default function HomePreview({ reviews, site, initialDocument = homeSeed,
       }
       try {
         if (event.data?.type === "breeze.cms.home-preview") setContent(validateHomeDocument(event.data.document));
-        else if (event.data?.type === "breeze.cms.global-preview") setPreviewSite(withGlobalSettings(validateGlobal(event.data.document)));
+        else if (event.data?.type === "breeze.cms.global-preview") {
+          const global = validateGlobal(event.data.document);
+          setPreviewSite(current => withGlobalSettings(global, current));
+        }
       } catch { /* Keep the last valid preview while fields are incomplete. */ }
     }
     function preventNavigation(event: MouseEvent) {

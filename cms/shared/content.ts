@@ -38,7 +38,7 @@ export const contentDefinitions: Record<ContentPageId, ContentDefinition> = {
       } } },
     seed: seed("promotions", "Promotions", "Seasonal savings from Breeze Heating & Cooling — winter and summer promotions for Middle Tennessee homeowners.", {
       heading: "Promotions", eyebrow: "Save with Breeze", tagline: "Seasonal savings on the work you were going to book anyway.",
-      noticeStart: "Promotions can be combined with", financingLabel: "monthly payment financing", noticeMiddle: "— and", clubLabel: "Comfort Club", noticeEnd: "members get priority service year-round.",
+      noticeStart: "Promotions can be combined with", financingLabel: "monthly payment financing", noticeMiddle: "— and you can ask Breeze about", clubLabel: "Comfort Club", noticeEnd: "membership and current plan benefits.",
       offers: promotionSource.items.map(offer => ({ id: offer.slug, heading: offer.title, tagline: offer.tagline, offer: offer.offer, code: offer.code, body: offer.blurb, relatedLabel: offer.otherLabel, seoDescription: offer.metaDescription })),
     }) },
   ...Object.fromEntries(services.map(service => [service.slug, { label: serviceLabels[service.slug as keyof typeof serviceLabels], family: "article", group: "HVAC", icon: service.icon, image: service.image, fields: articleFields,

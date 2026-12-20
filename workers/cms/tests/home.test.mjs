@@ -8,7 +8,7 @@ import { build } from "esbuild";
 import { admin, bundle, createWorker, legacy, migrate, root } from "./helpers.mjs";
 
 const load = async path => import(`data:text/javascript;base64,${Buffer.from(await bundle(new URL(path, import.meta.url))).toString("base64")}`);
-const { homeSeed } = await load("../../../cms/shared/home-seed.ts");
+const { homeSeed, decemberHomeSeed } = await load("../../../cms/shared/home-seed.ts");
 const { validatePageDocument, validateEvent } = await load("../../../cms/shared/contract.ts");
 const { confirmsPublication } = await load("../../../cms/shared/publication-marker.ts");
 
@@ -58,7 +58,7 @@ test("home import, drafts, immutable publication and delivery remain isolated fr
   const proof = await (await admin(mf, "publish", { expectedVersion: 1 })).json();
   const oldRows = await db.prepare("SELECT * FROM cms_revisions WHERE page_id = 'cms-proof'").all();
   let state = await (await admin(mf, "import", { pageId: "home", source: { malicious: "ignored" } })).json();
-  assert.deepEqual(state.draft.document, homeSeed);
+  assert.deepEqual(state.draft.document, decemberHomeSeed);
   assert.equal((await mf.dispatchFetch("https://worker.test/api/public/pages/home")).status, 404);
   const doc = structuredClone(homeSeed); doc.slots.contact.content.intro = "A private homepage draft";
   assert.equal((await admin(mf, "draft", { pageId: "cms-proof", expectedVersion: 1, document: doc })).status, 400);
@@ -69,6 +69,9 @@ test("home import, drafts, immutable publication and delivery remain isolated fr
   assert.equal((await mf.dispatchFetch("https://worker.test/api/public/pages/home")).status, 404);
   state = await (await admin(mf, "publish", { pageId: "home", expectedVersion: 2 })).json();
   const revision = state.publication.revisionId;
+  const afterImport = await (await admin(mf, "import", { pageId: "home" })).json();
+  assert.deepEqual(afterImport.draft.document, doc);
+  assert.equal(afterImport.publication.revisionId, revision);
   assert.equal((await (await admin(mf, "publish", { pageId: "home", expectedVersion: 2 })).json()).publication.revisionId, revision);
   assert.equal((await (await mf.dispatchFetch("https://worker.test/api/public/pages/home")).json()).revisionId, revision);
   await assert.rejects(() => db.prepare("UPDATE cms_revisions SET document_json = '{}' WHERE id = ?").bind(revision).run(), /immutable/);

@@ -43,7 +43,8 @@ export default function ConversionTracking({ id }: { id: string }) {
       const placement = link.dataset.breezePlacement;
       const phone = link.protocol === "tel:";
       const intent = placement === "home_estimate" ? "estimate"
-        : placement === "home_club" || placement === "club_inquiry" ? "membership"
+        : placement === "home_club" ? "membership_explore"
+        : placement === "club_inquiry" ? "membership"
         : placement === "home_booking" ? "booking" : null;
 
       const page = window.location.origin + window.location.pathname;

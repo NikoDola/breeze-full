@@ -74,8 +74,16 @@ export default function TemplateHeader() {
     const expanded = openSubmenu === key;
     return <li
       className={`has-submenu${expanded ? " is-open" : ""}`}
-      onPointerEnter={(event) => { if (event.pointerType === "mouse" && window.innerWidth > 930) setOpenSubmenu(key); }}
-      onPointerLeave={(event) => { if (event.pointerType === "mouse" && window.innerWidth > 930) setOpenSubmenu(null); }}
+      onPointerEnter={(event) => {
+        if (key === "about" && event.pointerType === "mouse" && window.innerWidth > 930) {
+          setOpenSubmenu(current => current ?? key);
+        }
+      }}
+      onPointerLeave={(event) => {
+        if (key === "about" && event.pointerType === "mouse" && window.innerWidth > 930 && !event.currentTarget.contains(document.activeElement)) {
+          setOpenSubmenu(current => current === key ? null : current);
+        }
+      }}
     >
       <div className="nav-parent">
         {href && <Link className={`nav-link${pathname === href ? " current" : ""}`} href={href} onClick={closeMenu}>{label}</Link>}

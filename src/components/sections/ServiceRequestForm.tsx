@@ -14,7 +14,19 @@ export default function ServiceRequestForm({ compact = false }: { compact?: bool
   const focusForm = useRef(false);
   const [active, setActive] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const preview = usePathname()?.startsWith("/admin") ?? false;
+  const pathname = usePathname();
+  const preview = pathname?.startsWith("/admin") ?? false;
+  const [request, setRequest] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (pathname !== "/contact-us") return;
+    const readRequest = () => setRequest(new URLSearchParams(window.location.search).get("request"));
+    readRequest();
+    window.addEventListener("popstate", readRequest);
+    return () => window.removeEventListener("popstate", readRequest);
+  }, [pathname]);
+
+  const subject = pathname !== "/contact-us" ? null : request === "comfort-club" ? "Comfort Club" : request === "indoor-quality" ? "an indoor air quality assessment" : null;
 
   useEffect(() => {
     if (preview || active || !container.current) return;
@@ -57,7 +69,7 @@ export default function ServiceRequestForm({ compact = false }: { compact?: bool
 
   return <div ref={container} className={`contact-form ${styles.container}${compact ? " contact-form-compact" : ""}`} id="service-form" data-clarity-mask="true">
     <h3>Request service</h3>
-    <p className="form-intro">A few details and we&rsquo;ll be on our way.</p>
+    <p className="form-intro">{subject ? <>Mention {subject} in your request so Breeze can follow up.</> : <>A few details and we&rsquo;ll be on our way.</>}</p>
     {preview ? <div className={styles.preview}>
       <strong>Housecall Pro service request form</strong>
       <p>The connected form appears here on the public website. Submissions are disabled in this preview.</p>

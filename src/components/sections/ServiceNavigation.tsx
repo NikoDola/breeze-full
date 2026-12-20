@@ -32,7 +32,7 @@ export default function ServiceNavigation({ services }: { services: ServiceLink[
       {services.map(service => <Link key={service.slug} href={`/${service.slug}`} className={css.link}
         onClick={mobile ? () => dialog.current?.close() : undefined}>
         <span className={css.icon}><Icon name={service.icon} /></span>
-        <span>{service.title}</span>
+        <span>{service.slug === "indoor-quality" ? "Indoor Air Quality" : service.title}</span>
       </Link>)}
     </nav>;
   }

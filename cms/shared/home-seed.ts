@@ -1,7 +1,6 @@
 import { editableHome, type LegacyHomeDocument } from "./home";
 
-// Exact approved content at this source revision. Import never overwrites an existing draft.
-export const HOME_SOURCE_ID = "repository:5b40373fc78403c689d82550d9ca7067e2f97bdd:homepage";
+// Historical baseline for existing publications and compatibility checks.
 export const homeSeed: LegacyHomeDocument = {
   schemaVersion: 2, template: "breeze.home", templateVersion: 1, title: "Homepage",
   slots: {
@@ -32,7 +31,8 @@ export const homeSeed: LegacyHomeDocument = {
   },
 };
 
-// Branch previews and clean installs show the proposed copy without overwriting CMS publications.
+// New CMS imports, empty previews and the public fallback share the December content.
+export const HOME_SOURCE_ID = "repository:december-2026:homepage-v4";
 export const decemberHomeSeed = editableHome(homeSeed);
 decemberHomeSeed.slots.hero.content.intro = "Professional heating, air conditioning and indoor air quality services throughout Middle Tennessee.";
 decemberHomeSeed.slots.hero.content.buttonText = "Request Service";
