@@ -4,8 +4,8 @@ The homepage editor starts on **Homepage > Hero**. It uses the existing protecte
 draft, preview and publishing workflow.
 
 Choose a section with the searchable **Select Section** control. Its numbered
-options follow the public page order: 1. Hero, 2. Heating & cooling,
-3. Contact introduction, 4. Reviews, 5. Service area. Search keeps these original
+options follow the public page order. On the December feature branch they are 1. Hero, 2. Heating & cooling,
+3. Comfort Club, 4. Contact introduction, 5. Reviews and 6. Service area. Search keeps these original
 numbers. Arrow keys and Enter select an option; Escape or leaving the control
 cancels the search and keeps the previous selection. Selecting a section changes
 the fields and preview focus without changing or saving content.
@@ -33,6 +33,13 @@ no homepage image picker. Both validation layers reject image, link, phone and
 layout overrides in the hero document.
 
 ## Stored content
+
+On the December feature branch, template version 4 adds an editable
+Comfort Club slot between Heating & cooling and Contact. Existing templates
+1–3 retain their public rendering. The slot starts hidden when editing an old
+document, and is visible in the feature branch’s fallback homepage. Before
+writing v4 drafts, deploy compatible Worker and Next readers. Roll back to a
+compatible reader or restore a v1–v3 document first.
 
 `schemaVersion: 2` remains unchanged. Homepage template version 3 adds the required
 `hero` slot (`type: breeze.hero`, section version 2) alongside the four existing

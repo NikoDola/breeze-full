@@ -7,10 +7,12 @@ import ClarityProvider from "@/components/analytics/ClarityProvider";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const site = await getSite();
-  const analyticsEnabled = process.env.VERCEL_ENV === "production" && process.env.CLARITY_ENABLED !== "false";
+  const production = process.env.VERCEL_ENV === "production";
+  const analyticsEnabled = production && process.env.CLARITY_ENABLED !== "false";
+  const analyticsId = production && /^G-[A-Z0-9]{5,20}$/.test(process.env.BREEZE_GA4_ID ?? "") ? process.env.BREEZE_GA4_ID : undefined;
   return (
     <SiteProvider value={site}>
-      <ClarityProvider enabled={analyticsEnabled}>
+      <ClarityProvider enabled={analyticsEnabled} analyticsId={analyticsId}>
         <Header />
         <main id="main">{children}</main>
         <Footer />

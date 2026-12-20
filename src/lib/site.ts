@@ -37,7 +37,7 @@ export const site = {
   socials: (data.socials ?? []) as Social[],
 };
 
-export type SiteData = typeof site;
+export type SiteData = typeof site & { bookingHref?: string; estimateHref?: string };
 export function withGlobalSettings(global: GlobalDocument): SiteData {
   const digits = global.phone.replace(/\D/g, "");
   const phoneDigits = !global.phone.startsWith("+") && digits.length === 10 ? `1${digits}` : digits;

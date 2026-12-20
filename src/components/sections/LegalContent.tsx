@@ -60,7 +60,7 @@ export default function LegalContent({
             <section>
               <h2>Optional website analytics</h2>
               <p>If you allow analytics, we use Microsoft Clarity to understand how visitors use our website through heatmaps and session replays. Clarity may collect browser and device information, page interactions, clicks and scrolling, and use cookies or similar technologies. We use these insights to improve the website.</p>
-              <p>Clarity masks input fields by default and cannot record the contents of our embedded Housecall Pro form. We do not grant advertising storage through our Clarity consent settings. You can decline analytics or change your choice using &ldquo;Privacy choices&rdquo; in the website footer. Withdrawing consent reloads the page to stop Clarity.</p>
+              <p>Clarity masks input fields by default and cannot record the contents of our embedded Housecall Pro form. Where enabled, Google Analytics measures clicks on actions such as phone, estimate, membership and booking links. We do not send form contents in these events or grant advertising storage. You can decline analytics or change your choice using &ldquo;Privacy choices&rdquo; in the website footer. Withdrawing consent reloads the page to stop optional analytics.</p>
               <p>See the <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer">Microsoft Privacy Statement</a> for more about how Microsoft processes data.</p>
             </section>
           </>}

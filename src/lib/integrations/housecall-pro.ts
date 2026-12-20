@@ -1,5 +1,16 @@
 export const HOUSECALL_PRO_FORM_URL = "https://book.housecallpro.com/lead-form/Breeze-Heating-and-Cooling-LLC/c370368da67f40d6a0b374639708649e";
 
+// This is an owner-configured public link, separate from the embedded lead form.
+export function housecallBookingLink(value: string | undefined, allowLeadForm = false): string | undefined {
+  if (!value) return;
+  try {
+    const url = new URL(value);
+    const bookingHost = url.hostname === "book.housecallpro.com" || url.hostname === "online-booking.housecallpro.com";
+    if (url.protocol === "https:" && bookingHost && !url.username && !url.password && !url.port &&
+        url.pathname !== "/" && (allowLeadForm || !/^\/lead-form(?:\/|$)/i.test(url.pathname))) return url.href;
+  } catch { /* The existing contact flow stays available. */ }
+}
+
 export function housecallHeight(value: unknown): number | null {
   if (typeof value !== "number" && (typeof value !== "string" || !/^\d+(\.\d+)?(px)?$/.test(value))) return null;
   const height = typeof value === "number" ? value : parseFloat(value);

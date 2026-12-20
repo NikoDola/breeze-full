@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import Script from "next/script";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import ConversionTracking, { disableConversionTracking } from "./ConversionTracking";
 import styles from "./clarity.module.css";
 
 const STORAGE_KEY = "breeze.analytics-consent.v1";
@@ -29,26 +31,29 @@ export function PrivacyChoices() {
   return open ? <button type="button" className={styles.privacyLink} onClick={open}>Privacy choices</button> : null;
 }
 
-export default function ClarityProvider({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
+export default function ClarityProvider({ enabled, analyticsId, children }: { enabled: boolean; analyticsId?: string; children: React.ReactNode }) {
+  const publicPage = !usePathname()?.startsWith("/admin");
+  const clarityEnabled = publicPage && enabled;
+  const analyticsAvailable = publicPage && (enabled || Boolean(analyticsId));
   const [choice, setChoice] = useState<Choice | null>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!analyticsAvailable) return;
     let saved: string | null = null;
     try { saved = localStorage.getItem(STORAGE_KEY); } catch { /* Storage can be blocked. */ }
     if (saved === "granted" || saved === "denied") setChoice(saved);
     else setOpen(true);
-  }, [enabled]);
+  }, [analyticsAvailable]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!clarityEnabled) return;
     return () => {
       // Leaving the public layout for the CMS must also stop an already-loaded
       // tag. A client-side route change alone would leave its code running.
       if (denyClarityConsent()) window.location.reload();
     };
-  }, [enabled]);
+  }, [clarityEnabled]);
 
   function choose(next: Choice) {
     try { localStorage.setItem(STORAGE_KEY, next); } catch {
@@ -59,6 +64,7 @@ export default function ClarityProvider({ enabled, children }: { enabled: boolea
     }
     if (next === "denied" && choice === "granted") {
       denyClarityConsent();
+      if (analyticsId) disableConversionTracking(analyticsId);
       // Removing a script element does not stop its running code. Reload with
       // the saved denial so Clarity cannot continue in cookieless mode.
       setChoice(next);
@@ -70,12 +76,13 @@ export default function ClarityProvider({ enabled, children }: { enabled: boolea
     setOpen(false);
   }
 
-  return <PrivacyContext.Provider value={enabled ? () => setOpen(true) : null}>
+  return <PrivacyContext.Provider value={analyticsAvailable ? () => setOpen(true) : null}>
     {children}
-    {enabled && choice === "granted" && <Script id="breeze-clarity" strategy="afterInteractive">{clarityBootstrap}</Script>}
-    {enabled && open && <section className={styles.notice} aria-label="Analytics preferences">
+    {clarityEnabled && choice === "granted" && <Script id="breeze-clarity" strategy="afterInteractive">{clarityBootstrap}</Script>}
+    {publicPage && analyticsId && choice === "granted" && <ConversionTracking id={analyticsId} />}
+    {analyticsAvailable && open && <section className={styles.notice} aria-label="Analytics preferences">
       <h2>Your privacy choices</h2>
-      <p>May we use Microsoft Clarity to understand visits and improve our website? Optional analytics helps us see how pages are used. You can change your choice in the footer. <Link href="/privacy-policy">Privacy Policy</Link>.</p>
+      <p>May we use optional analytics to understand how visitors use our website? You can change your choice in the footer. <Link href="/privacy-policy">Privacy Policy</Link>.</p>
       <div className={styles.actions}>
         <button type="button" onClick={() => choose("granted")}>Allow analytics</button>
         <button type="button" onClick={() => choose("denied")}>No thanks</button>

@@ -57,10 +57,14 @@ export default function HeroSection({ site = defaultSite, content: source = home
             <p className="hero-intro">{content.intro.split(/\r?\n/).map((line, index) => <Fragment key={index}>{index > 0 && <br />}{line}</Fragment>)}</p>
           </div>
           <div className="hero-buttons">
-            <a className="button orange" href="#contact">{content.buttonText} <span aria-hidden="true">↗</span></a>
+          <a className="button orange" href={site.bookingHref ?? "#contact"} data-breeze-placement={site.bookingHref ? "home_booking" : undefined}>
+            {site.bookingHref ? "Schedule Service Now" : content.buttonText} <span aria-hidden="true">↗</span>
+          </a>
             <a className="button ghost" href={site.phoneHref}>{content.phoneButtonText} {site.phone}</a>
           </div>
-        <a className="hero-estimate" href={site.phoneHref} data-breeze-placement="home_estimate">Call for a Replacement Estimate <span aria-hidden="true">↗</span></a>
+        <a className="hero-estimate" href={site.estimateHref ?? site.phoneHref} data-breeze-placement="home_estimate">
+          {site.estimateHref ? "Request a Replacement Estimate" : "Call for a Replacement Estimate"} <span aria-hidden="true">↗</span>
+        </a>
         </div>
         <div className="hero-sticker" aria-label="Over two decades of local comfort care"><span>20+</span><small>years keeping<br />Middle TN comfy</small></div>
       </div>
