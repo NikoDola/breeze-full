@@ -41,7 +41,7 @@ export const contentDefinitions: Record<ContentPageId, ContentDefinition> = {
       noticeStart: "Promotions can be combined with", financingLabel: "monthly payment financing", noticeMiddle: "— and", clubLabel: "Comfort Club", noticeEnd: "members get priority service year-round.",
       offers: promotionSource.items.map(offer => ({ id: offer.slug, heading: offer.title, tagline: offer.tagline, offer: offer.offer, code: offer.code, body: offer.blurb, relatedLabel: offer.otherLabel, seoDescription: offer.metaDescription })),
     }) },
-  ...Object.fromEntries(services.map(service => [service.slug, { label: service.title, family: "article", group: "HVAC", icon: service.icon, image: service.image, fields: articleFields,
+  ...Object.fromEntries(services.map(service => [service.slug, { label: serviceLabels[service.slug as keyof typeof serviceLabels], family: "article", group: "HVAC", icon: service.icon, image: service.image, fields: articleFields,
     seed: seed(service.slug as ContentPageId, service.title, `${service.tagline} — Breeze Heating & Cooling, Middle Tennessee.`, {
       heading: service.title, eyebrow: "HVAC Services", tagline: service.tagline, summary: service.blurb,
       blocks: service.blocks.map((block, i) => ({ id: `block-${i + 1}`, type: block.type === "p" ? "paragraph" : block.type === "h3" ? "heading" : "list", text: block.type === "list" ? block.items.join("\n") : block.text })),

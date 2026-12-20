@@ -12,10 +12,11 @@ export const getServiceSummaries = cache(async () => Promise.all((Object.keys(se
 })));
 export async function contentMetadata(pageId: ContentPageId, offerSlug?: string) {
   const { document } = await getContentPage(pageId);
+  const alternates = { canonical: `/${offerSlug ?? pageId}` };
   if (offerSlug && pageId === "promotions") {
     const offer = contentItems(document.content, "offers").find(item => item.id === offerSlug)!;
-    return pageMetadata(contentText(offer, "heading"), contentText(offer, "seoDescription"), document.ogImage);
+    return { ...pageMetadata(contentText(offer, "heading"), contentText(offer, "seoDescription"), document.ogImage), alternates };
   }
   const site = await getSite();
-  return pageMetadata(document.seoTitle, document.seoDescription.replaceAll("{phone}", site.phone).replaceAll("{email}", site.email).replaceAll("{address}", site.addressLine), document.ogImage);
+  return { ...pageMetadata(document.seoTitle, document.seoDescription.replaceAll("{phone}", site.phone).replaceAll("{email}", site.email).replaceAll("{address}", site.addressLine), document.ogImage), alternates };
 }

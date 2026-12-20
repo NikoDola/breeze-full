@@ -23,18 +23,14 @@ const staticRoutes = [
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-
   return [
     ...staticRoutes.map((path) => ({
       url: `${base}${path}`,
-      lastModified: now,
       changeFrequency: "monthly" as const,
       priority: path === "" ? 1 : 0.7,
     })),
     ...services.map((s) => ({
       url: `${base}/${s.slug}`,
-      lastModified: now,
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),

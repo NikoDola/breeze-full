@@ -24,9 +24,9 @@ test("inline validation rejects executable/unknown structure and bounds complexi
   assert.deepEqual(validateRichText({ version: 1, content: [] }, "Heading", false), { version: 1, content: [] });
 });
 
-test("normalization is stable and conversion preserves history without changing schemaVersion 3", () => {
+test("normalization is stable and homepage template upgrades preserve schema version 2", () => {
   const original = JSON.stringify(homeSeed), converted = editableHome(homeSeed);
-  assert.equal(converted.schemaVersion, 2); assert.equal(converted.templateVersion, 3);
+  assert.equal(converted.schemaVersion, 2); assert.equal(converted.templateVersion, 4);
   assert.deepEqual(validateHomeDocument(homeSeed), homeSeed);
   assert.deepEqual(validateHomeDocument(converted), converted);
   assert.deepEqual(editableHome(converted), converted);

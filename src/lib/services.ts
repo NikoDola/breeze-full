@@ -118,33 +118,21 @@ export const services: Service[] = [
   },
   {
     slug: "indoor-quality",
-    title: serviceLabels["indoor-quality"],
-    tagline: "Breathe Easy with IAQ Innovation",
+    title: "Breathe Cleaner, Healthier Air with Breeze",
+    tagline: "Indoor air quality assessments for homes in Middle Tennessee",
     icon: "leaf",
     image: "/images/Why-We-Should-At-Home.jpg",
-    blurb:
-      "Indoor air is up to seven times as polluted as outdoor air. At Breeze, we care about the air you breathe — and we have the tools to test it and fix it.",
+    blurb: "Talk with Breeze about indoor air quality, filtration and humidity concerns in your home.",
     blocks: [
-      {
-        type: "p",
-        text: "Indoor air is up to seven times as polluted as outdoor air, and it's a growing health concern for today's families. This type of air pollution contributes to respiratory infections, asthma and allergies, and may exacerbate lung disease. At Breeze, we care about the air you breathe. If you have infants or seniors living in your home, or your family suffers from respiratory conditions, it is especially important to address indoor air pollution.",
-      },
-      {
-        type: "h3",
-        text: "Diagnosing & Treating Indoor Air Pollution with HomeAdvice",
-      },
-      { type: "p", text: "The diagnostic process involves three simple steps:" },
-      {
-        type: "list",
-        items: [
-          "Breeze places a monitor in your home for a period of three to five days. Data is automatically transmitted to our data center through the cellular network or a phone line.",
-          "Data is evaluated and matched with the best possible solutions.",
-          "Our indoor air quality consultant returns to your home with a full report from HomeAdvice.",
-        ],
-      },
+      { type: "p", text: "If your home feels too dry or humid, or you have questions about filters, dust or odors, start by describing what you notice and when." },
+      { type: "h3", text: "Air purification, whole-home filtration and UV lights" },
+      { type: "p", text: "Ask which filtration or purification options are available for your heating and cooling system. If you are considering UV lights, ask where they would be installed and what they are designed to address." },
+      { type: "h3", text: "Humidifiers and dehumidifiers" },
+      { type: "p", text: "Tell us when your home feels too dry or damp. We can discuss your existing equipment and whether a humidity-control option makes sense." },
+      { type: "h3", text: "Indoor air quality testing" },
+      { type: "p", text: "Ask what the assessment can measure, how long testing takes and what you will receive afterward. Breeze will explain the next steps before you schedule." },
     ],
-    scheduleIt:
-      "Breeze utilizes the AirAdvice for Homes™ program to assess and address indoor air quality. Designed to “make the invisible visible,” the system uncovers hidden indoor air quality and energy waste issues in your home. To learn more about the HomeAdvice Air Monitor, you can also give us a buzz at {phone} to schedule your IAQ appointment!",
+    scheduleIt: "Tell us what you have noticed at home and ask what an indoor air quality assessment would cover.",
   },
   {
     slug: "water-heater-solutions",
@@ -364,39 +352,25 @@ export const services: Service[] = [
   },
   {
     slug: "comfort-club",
-    title: serviceLabels["comfort-club"],
-    tagline: "Made in the Shade with Breeze's Comfort Club",
+    title: "Comfort Club",
+    tagline: "Heating and cooling maintenance for Middle Tennessee homes",
     icon: "shield",
     image: "/images/father-Copy.jpg",
-    blurb:
-      "A super-groovy way to maintain HVAC equipment and keep you cozy — for a modest investment.",
+    blurb: "Ask Breeze about Comfort Club membership and maintenance options for your heating and cooling system.",
     blocks: [
-      {
-        type: "p",
-        text: "It's true: Breeze's Comfort Club is a super-groovy way to maintain HVAC equipment and keep you cozy. For a modest investment, you'll enjoy optimal indoor climate and peace of mind while our qualified team of professionals work to protect your system and your safety!",
-      },
-      {
-        type: "h3",
-        text: "Depending upon your plan, Comfort Club benefits may include:",
-      },
-      { type: "list", items: ["Priority Service", "Extended Business Hours"] },
-      { type: "h3", text: "How it Works" },
-      {
-        type: "p",
-        text: "Joining Breeze's Comfort Club is affordable and convenient. First, fill out our service request form or call {phone} to schedule an inspection during normal business hours. A technician will assess your equipment for proper operation and set up a Comfort Club Agreement that is tailored to your system, comfort and budget requirements.",
-      },
-      { type: "h3", text: "About EZ-Pay" },
-      {
-        type: "p",
-        text: "As part of our Comfort Club perks, Breeze is pleased to offer EZ-Pay. This program makes the worry-free upkeep and repair of your home comfort systems even simpler when you pay by credit card or automatic bank draft. No more mailed renewals, and no need to purchase stamps. In addition, automatic payments mean no lapsed coverage—so your plan is always available when you need it most!",
-      },
-      {
-        type: "p",
-        text: "With EZ-Pay, your credit card is charged monthly or annually, and your agreement is automatically renewed. If you decide to cancel before the plan renews, just call, email or send us a letter stating that you'd like to discontinue service. Should service be discontinued during your contract year, the remaining agreement balance will be charged to the credit card account you provide. Don't worry; if there are changes to your coverage at any point, the most current copy of our Comfort Club Agreement is always available.",
-      },
+      { type: "p", text: "Comfort Club helps you plan maintenance for your heating and cooling system. Tell us about your equipment and we will walk you through the plans currently available." },
+      { type: "h3", text: "Compare plan benefits" },
+      { type: "list", items: [
+        "How many maintenance visits are included each year and what each visit covers",
+        "Which plans offer priority scheduling and how it works",
+        "Which repairs qualify for savings and what exclusions apply",
+      ] },
+      { type: "h3", text: "How to join" },
+      { type: "p", text: "Send us a request or call {phone}. We will discuss your equipment, available benefits and pricing, then explain whether an inspection is needed." },
+      { type: "h3", text: "Payment and membership terms" },
+      { type: "p", text: "Ask for the current agreement before enrolling. Breeze can confirm payment options, renewal and cancellation terms for the plan you choose." },
     ],
-    scheduleIt:
-      "Fill out our service request form or call {phone} to schedule an inspection and set up your Comfort Club Agreement.",
+    scheduleIt: "Tell us about the heating and cooling system you would like to maintain.",
   },
   {
     slug: "financing",

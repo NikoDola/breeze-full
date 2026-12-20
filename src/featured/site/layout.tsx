@@ -3,21 +3,14 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.breezehc.com"),
+  robots: process.env.VERCEL_ENV === "preview" ? { index: false, follow: false } : undefined,
   icons: { icon: "/template-2/breeze-badge.svg" },
   title: {
-    default: `${site.fullName} | Comfort has a brighter side`,
+    default: `${site.fullName} | HVAC in Middle Tennessee`,
     template: `%s | ${site.name}`,
   },
   description:
-    "1st Class Service With A Smile. Family owned and operated heating, cooling, and indoor air quality experts serving Nashville, Brentwood and Middle Tennessee for more than two decades.",
-  keywords: [
-    "HVAC Nashville",
-    "heating and cooling Middle Tennessee",
-    "AC repair Nashville",
-    "furnace repair",
-    "mini-split systems",
-    "Breeze Heating and Cooling",
-  ],
+    "Family-owned Breeze Heating & Cooling provides heating, air conditioning and indoor air quality services in Nashville, Brentwood and Middle Tennessee.",
   openGraph: {
     title: `${site.fullName} | 1st Class Service With A Smile`,
     description:
