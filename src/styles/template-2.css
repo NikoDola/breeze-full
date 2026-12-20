@@ -99,6 +99,39 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   backdrop-filter: blur(16px);
 }
 
+.home-comfort-club {
+  background: #0b2a40;
+  color: #fff;
+}
+
+.home-comfort-club-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.home-comfort-club h2 {
+  margin: .45em 0 .25em;
+  font-size: clamp(28px, 4vw, 48px);
+}
+
+.home-comfort-club em {
+  color: var(--orange-light);
+}
+
+.home-comfort-club-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+}
+
+.home-comfort-club-label svg {
+  width: 1em;
+  height: 1em;
+}
+
 .header-inner {
   min-height: 82px;
   display: flex;

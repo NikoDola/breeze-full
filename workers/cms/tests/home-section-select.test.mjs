@@ -49,21 +49,21 @@ test("Select Section searches numbered page-order options and supports choosing,
     assert.equal(input().getAttribute("aria-expanded"), "false");
     await React.act(async () => input().focus());
     assert.equal(input().getAttribute("aria-expanded"), "true");
-    assert.deepEqual(options().map(option => option.textContent), ["1. Hero", "2. Heating & cooling", "3. Contact introduction", "4. Reviews", "5. Service area"]);
+    assert.deepEqual(options().map(option => option.textContent), ["1. Hero", "2. Heating & cooling", "3. Comfort Club", "4. Contact introduction", "5. Reviews", "6. Service area"]);
     assert.equal(document.getElementById(input().getAttribute("aria-activedescendant")).textContent, "1. Hero");
     await search("ReViEw");
-    assert.deepEqual(options().map(option => option.textContent), ["4. Reviews"]);
+    assert.deepEqual(options().map(option => option.textContent), ["5. Reviews"]);
     assert.deepEqual(changes, [], "searching cannot switch a section or touch its content");
     await key("Enter");
     assert.deepEqual(changes, ["reviews"]);
-    assert.equal(input().value, "4. Reviews");
+    assert.equal(input().value, "5. Reviews");
     assert.equal(input().getAttribute("aria-expanded"), "false");
 
     await React.act(async () => input().click());
     await search("area");
-    assert.equal(options()[0].textContent, "5. Service area");
+    assert.equal(options()[0].textContent, "6. Service area");
     await key("Escape");
-    assert.equal(input().value, "4. Reviews");
+    assert.equal(input().value, "5. Reviews");
     assert.deepEqual(changes, ["reviews"]);
     await React.act(async () => input().click());
     await search("no such section");
@@ -72,14 +72,14 @@ test("Select Section searches numbered page-order options and supports choosing,
     await key("Enter");
     assert.deepEqual(changes, ["reviews"]);
     await React.act(async () => document.getElementById("outside").focus());
-    assert.equal(input().value, "4. Reviews");
+    assert.equal(input().value, "5. Reviews");
     assert.equal(input().getAttribute("aria-expanded"), "false");
 
     await React.act(async () => input().focus());
     await key("ArrowDown");
-    assert.equal(document.getElementById(input().getAttribute("aria-activedescendant")).textContent, "5. Service area");
+    assert.equal(document.getElementById(input().getAttribute("aria-activedescendant")).textContent, "6. Service area");
     await key("Enter");
-    assert.equal(input().value, "5. Service area");
+    assert.equal(input().value, "6. Service area");
     await React.act(async () => container.querySelector('button[aria-label="Show sections"]').click());
     await search("2.");
     await React.act(async () => options()[0].click());

@@ -60,6 +60,7 @@ export default function HeroSection({ site = defaultSite, content: source = home
             <a className="button orange" href="#contact">{content.buttonText} <span aria-hidden="true">↗</span></a>
             <a className="button ghost" href={site.phoneHref}>{content.phoneButtonText} {site.phone}</a>
           </div>
+        <a className="hero-estimate" href={site.phoneHref} data-breeze-placement="home_estimate">Call for a Replacement Estimate <span aria-hidden="true">↗</span></a>
         </div>
         <div className="hero-sticker" aria-label="Over two decades of local comfort care"><span>20+</span><small>years keeping<br />Middle TN comfy</small></div>
       </div>

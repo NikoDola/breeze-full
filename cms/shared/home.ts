@@ -5,7 +5,7 @@ import { editableHero, homeHeroSchema, homeHeroSeed, legacyHomeHeroSchema, type 
 export type TextField = { kind: "text"; label: string; max: number; multiline?: boolean; help?: string; format?: "maps-link" | "google-rating" | "review-count" };
 export type ArrayField = { kind: "array"; label: string; min: number; max: number; fields: Record<string, TextField>; fixedIds?: readonly string[]; help?: string };
 export type RichTextField = { kind: "rich-text"; label: string; max: number; help?: string };
-export type Field = TextField | ArrayField | RichTextField;
+export type Field = TextField | ArrayField | RichTextField | { kind: "boolean"; label: string };
 export type SectionSchema = { type: string; version: 1 | 2; label: string; help: string; fields: Record<string, Field> };
 const line = (label: string, max = 180, help?: string): TextField => ({ kind: "text", label, max, help });
 const paragraph = (label: string): TextField => ({ kind: "text", label, max: 3000, multiline: true });
@@ -27,6 +27,16 @@ export const homeSectionRegistry = {
     type: "breeze.contact-intro", version: 1, label: "Contact introduction",
     help: "Edit the text beside the form. The phone number comes from Breeze's shared business details.",
     fields: { heading: line("Heading"), headingAccent: line("Heading — orange text"), intro: paragraph("Introduction"), phonePrompt: line("Phone prompt", 100) },
+  },
+  comfortClub: {
+    type: "breeze.comfort-club", version: 2, label: "Comfort Club",
+    help: "Introduce the membership and send visitors to the Comfort Club page for details.",
+    fields: {
+      enabled: { kind: "boolean", label: "Show on homepage" },
+      heading: { kind: "rich-text", label: "Heading", max: HEADING_MAX_LENGTH },
+      intro: paragraph("Introduction"),
+      buttonText: line("Button text", 100),
+    },
   },
   reviews: {
     type: "breeze.home-reviews", version: 1, label: "Reviews",
@@ -50,7 +60,15 @@ export const homeSectionRegistry = {
 
 export type HomeSlot = keyof typeof homeSectionRegistry;
 const legacyHomeSlotOrder = ["seasons", "contact", "reviews", "area"] as const;
-export const homeSlotOrder: readonly HomeSlot[] = ["hero", ...legacyHomeSlotOrder];
+const heroHomeSlotOrder = ["hero", ...legacyHomeSlotOrder] as const;
+export const homeSlotOrder: readonly HomeSlot[] = ["hero", "seasons", "comfortClub", "contact", "reviews", "area"];
+export type ComfortClubContent = { enabled: boolean; heading: RichText; intro: string; buttonText: string };
+const comfortClubSeed: ComfortClubContent = {
+  enabled: false,
+  heading: { version: 1, content: [{ type: "text", text: "Make comfort a year-round thing." }] },
+  intro: "Ask Breeze about Comfort Club and find a maintenance plan for your heating and cooling system.",
+  buttonText: "Explore Comfort Club",
+};
 export type LegacySeasonsContent = { headingLine1: string; headingLine2: string; headingAccent: string; intro: string; cards: { id: string; title: string; label: string; body: string; buttonText: string }[] };
 export type LegacyContactContent = { heading: string; headingAccent: string; intro: string; phonePrompt: string };
 export type LegacyReviewsContent = { heading: string; headingAccent: string; intro: string; items: { id: string; name: string; quote: string }[] };
@@ -83,14 +101,18 @@ export type HeroHomeDocument = Omit<RichHomeDocument, "templateVersion" | "slots
   templateVersion: 3;
   slots: RichHomeDocument["slots"] & { hero: Slot<LegacyHeroContent, "breeze.hero"> | Slot<HeroContent, "breeze.hero", 2> };
 };
-export type EditableHomeDocument = Omit<HeroHomeDocument, "slots"> & {
-  slots: RichHomeDocument["slots"] & { hero: Slot<HeroContent, "breeze.hero", 2> };
+export type EditableHomeDocument = Omit<HeroHomeDocument, "slots" | "templateVersion"> & {
+  templateVersion: 4;
+  slots: RichHomeDocument["slots"] & {
+    hero: Slot<HeroContent, "breeze.hero", 2>;
+    comfortClub: Slot<ComfortClubContent, "breeze.comfort-club", 2>;
+  };
 };
-export type HomeDocument = LegacyHomeDocument | RichHomeDocument | HeroHomeDocument;
+export type HomeDocument = LegacyHomeDocument | RichHomeDocument | HeroHomeDocument | EditableHomeDocument;
 
 export const homeRichSectionRegistry = Object.fromEntries(homeSlotOrder.map(key => {
   const schema = homeSectionRegistry[key];
-  if (key === "hero") return [key, schema];
+  if (key === "hero" || key === "comfortClub") return [key, schema];
   const fields: Record<string, Field> = { heading: { kind: "rich-text", label: "Heading", max: HEADING_MAX_LENGTH,
     help: "Select words to format them. Enter adds a line break. Colors follow the website's design." } };
   for (const [name, field] of Object.entries(schema.fields)) if (!name.startsWith("heading")) fields[name] = field;
@@ -99,7 +121,9 @@ export const homeRichSectionRegistry = Object.fromEntries(homeSlotOrder.map(key 
 
 // Pure conversion: reading/opening a document never writes D1 or modifies history.
 export function editableHome(doc: HomeDocument): EditableHomeDocument {
-  if (doc.templateVersion === 3) return { ...doc, slots: { ...doc.slots,
+  if (doc.templateVersion === 4) return doc;
+  const comfortClub = { type: "breeze.comfort-club", version: 2, content: structuredClone(comfortClubSeed) } as const;
+  if (doc.templateVersion === 3) return { ...doc, templateVersion: 4, slots: { ...doc.slots, comfortClub,
     hero: { type: "breeze.hero", version: 2, content: editableHero(doc.slots.hero.content) },
   } };
   const slots = doc.templateVersion === 2 ? doc.slots : Object.fromEntries(legacyHomeSlotOrder.map(key => {
@@ -112,8 +136,8 @@ export function editableHome(doc: HomeDocument): EditableHomeDocument {
     content.push({ type: "text", text: headingAccent, color: "accent" });
     return [key, { type: section.type, version: 2, content: { heading: validateRichText({ version: 1, content }), ...rest } }];
   }));
-  return { ...doc, templateVersion: 3, slots: {
-    hero: { type: "breeze.hero", version: 2, content: structuredClone(homeHeroSeed) }, ...slots,
+  return { ...doc, templateVersion: 4, slots: {
+    hero: { type: "breeze.hero", version: 2, content: structuredClone(homeHeroSeed) }, comfortClub, ...slots,
   } } as EditableHomeDocument;
 }
 
@@ -144,6 +168,11 @@ function parseContent(value: unknown, fields: Record<string, Field>, path: strin
     const item = content[key], name = `${path} / ${field.label}`;
     if (field.kind === "text") { parsed[key] = parseText(item, field, name); continue; }
     if (field.kind === "rich-text") { parsed[key] = validateRichText(item, name); continue; }
+    if (field.kind === "boolean") {
+      if (typeof item !== "boolean") throw new InputError(`Invalid ${name}.`);
+      parsed[key] = item;
+      continue;
+    }
     if (!Array.isArray(item) || item.length < field.min || item.length > field.max) throw new InputError(`${name} needs ${field.min}–${field.max} items.`);
     const ids = new Set<string>();
     parsed[key] = item.map((entry, index) => {
@@ -162,13 +191,13 @@ function parseContent(value: unknown, fields: Record<string, Field>, path: strin
 export function validateHomeDocument(value: unknown): HomeDocument {
   const doc = record(value);
   exactKeys(doc, ["schemaVersion", "template", "templateVersion", "title", "slots"], "homepage");
-  if (doc.schemaVersion !== 2 || doc.template !== "breeze.home" || (doc.templateVersion !== 1 && doc.templateVersion !== 2 && doc.templateVersion !== 3)) throw new InputError("Unsupported homepage document version.");
+  if (doc.schemaVersion !== 2 || doc.template !== "breeze.home" || (doc.templateVersion !== 1 && doc.templateVersion !== 2 && doc.templateVersion !== 3 && doc.templateVersion !== 4)) throw new InputError("Unsupported homepage document version.");
   const source = record(doc.slots), slots: Record<string, unknown> = {};
-  const order = doc.templateVersion === 3 ? homeSlotOrder : legacyHomeSlotOrder;
+  const order = doc.templateVersion === 4 ? homeSlotOrder : doc.templateVersion === 3 ? heroHomeSlotOrder : legacyHomeSlotOrder;
   exactKeys(source, order, "homepage sections");
   for (const key of order) {
     const section = record(source[key]);
-    const schema = key === "hero" && section.version === 1 ? legacyHomeHeroSchema
+    const schema = key === "hero" && doc.templateVersion === 3 && section.version === 1 ? legacyHomeHeroSchema
       : doc.templateVersion === 1 ? homeSectionRegistry[key] : homeRichSectionRegistry[key];
     exactKeys(section, ["type", "version", "content"], schema.label);
     if (section.type !== schema.type || section.version !== schema.version) throw new InputError(`Unsupported ${schema.label} section.`);

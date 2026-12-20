@@ -159,6 +159,14 @@
   font-size: 17px;
 }
 
+.hero-estimate {
+  display: inline-block;
+  margin-top: 14px;
+  color: #fff;
+  font-weight: 700;
+  text-underline-offset: .2em;
+}
+
 .hero-title-line {
   overflow-wrap: anywhere;
 }

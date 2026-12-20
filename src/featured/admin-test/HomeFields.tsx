@@ -33,6 +33,7 @@ export default function HomeFields({ document, onChange, disabled, resetKey, slo
       if (slot === "reviews" && key === "items") return <div key={key} className={styles.externalSettings}><h4>Manage customer reviews</h4><p>Edit testimonials and choose up to three featured reviews for the homepage. The Google rating in the hero is separate from this review library.</p><button type="button" className={styles.secondaryButton} onClick={onOpenReviews}>Manage customer reviews</button></div>;
       if (field.kind === "text") return <TextControl key={`${slot}-${key}`} field={field} value={content[key] as string} onChange={value => change(key, value)} />;
       if (field.kind === "rich-text") return <RichTextEditor key={`${slot}-${key}-${resetKey}`} value={content[key] as RichText} label={field.label} help={field.help} disabled={disabled} onChange={value => change(key, value)} />;
+      if (field.kind === "boolean") return <label className={styles.checkField} key={`${slot}-${key}`}><input type="checkbox" disabled={disabled} checked={Boolean(content[key])} onChange={event => change(key, event.target.checked)} />{field.label}</label>;
       const items = content[key] as Record<string, string>[];
       function move(index: number, step: number) {
         const next = [...items]; [next[index], next[index + step]] = [next[index + step], next[index]]; change(key, next);

@@ -80,6 +80,47 @@
   scroll-margin-top: 128px;
 }
 
+.nav-more {
+  cursor: pointer;
+}
+
+.nav-more span {
+  margin-left: .25em;
+}
+
+.header-emergency {
+  color: #edf7f8;
+  font-size: 12px;
+}
+
+@media (min-width: 931px) {
+  .header-inner {
+    gap: 12px;
+  }
+
+  .header-inner .site-nav {
+    position: static;
+    transform: none;
+  }
+}
+
+@media (min-width: 931px) and (max-width: 1130px) {
+  .header-inner .nav-link {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+
+  .header-actions .header-request {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 930px) {
+  .header-emergency {
+    display: none;
+  }
+}
+
 @media (max-width: 1150px) {
   .brand img {
     width: 145px;

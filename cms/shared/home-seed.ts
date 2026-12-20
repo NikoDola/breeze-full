@@ -1,4 +1,4 @@
-import type { LegacyHomeDocument } from "./home";
+import { editableHome, type LegacyHomeDocument } from "./home";
 
 // Exact approved content at this source revision. Import never overwrites an existing draft.
 export const HOME_SOURCE_ID = "repository:5b40373fc78403c689d82550d9ca7067e2f97bdd:homepage";
@@ -31,3 +31,9 @@ export const homeSeed: LegacyHomeDocument = {
     } },
   },
 };
+
+// Branch previews and clean installs show the proposed copy without overwriting CMS publications.
+export const decemberHomeSeed = editableHome(homeSeed);
+decemberHomeSeed.slots.hero.content.intro = "Professional heating, air conditioning and indoor air quality services throughout Middle Tennessee.";
+decemberHomeSeed.slots.hero.content.buttonText = "Request Service";
+decemberHomeSeed.slots.comfortClub.content.enabled = true;

@@ -33,11 +33,14 @@ function rendered(component, props) {
 function oldRichDocument() {
   const doc = structuredClone(editableHome(homeSeed));
   delete doc.slots.hero;
+  delete doc.slots.comfortClub;
   doc.templateVersion = 2;
   return doc;
 }
 function oldSplitHeroDocument() {
   const doc = structuredClone(editableHome(homeSeed));
+  delete doc.slots.comfortClub;
+  doc.templateVersion = 3;
   const { heading, ...rest } = doc.slots.hero.content;
   doc.slots.hero = { type: "breeze.hero", version: 1, content: {
     headingLine1: "Home feels", headingAccent: "better", headingLine2: "with a", headingLine3: "little Breeze", ...rest,
@@ -63,7 +66,8 @@ test("old homepage versions open with default hero controls without modifying sa
   for (const doc of [homeSeed, oldRichDocument(), oldSplitHeroDocument()]) {
     const before = JSON.stringify(doc), converted = editableHome(doc);
     assert.deepEqual(validateHomeDocument(doc), doc);
-    assert.equal(converted.templateVersion, 3);
+    assert.equal(converted.templateVersion, 4);
+    assert.equal(converted.slots.comfortClub.content.enabled, false);
     assert.equal(converted.slots.hero.version, 2);
     assert.deepEqual(converted.slots.hero.content, homeHeroSeed);
     assert.deepEqual(validateHomeDocument(converted), converted);
@@ -77,7 +81,21 @@ test("old homepage versions open with default hero controls without modifying sa
     dom.window.close();
   }
   original.window.close();
-  assert.deepEqual(homeSlotOrder, ["hero", "seasons", "contact", "reviews", "area"]);
+  assert.deepEqual(homeSlotOrder, ["hero", "seasons", "comfortClub", "contact", "reviews", "area"]);
+});
+
+test("the optional Comfort Club section renders in page order and keeps its fixed destination", () => {
+  const document = editableHome(homeSeed);
+  assert.throws(() => validateHomeDocument({
+    ...document, slots: { ...document.slots, comfortClub: { ...document.slots.comfortClub, content: { ...document.slots.comfortClub.content, enabled: "yes" } } },
+  }), /Show on homepage/);
+  document.slots.comfortClub.content.enabled = true;
+  const dom = rendered(HomeContent, { document: validateHomeDocument(document) });
+  const section = dom.window.document.querySelector("#home-comfort-club");
+  assert.equal(section.previousElementSibling.id, "heating-cooling");
+  assert.equal(section.nextElementSibling.id, "contact");
+  assert.equal(section.querySelector("a").getAttribute("href"), "/comfort-club");
+  dom.window.close();
 });
 
 test("saved split hero headings convert into one rich heading without losing words, colors or other edits", () => {

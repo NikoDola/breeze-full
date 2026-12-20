@@ -37,6 +37,9 @@ export default function ContentPageView({ document, site, services = [], offerSl
   }
   const related = document.pageId === "going-green" ? ["energy-audits", "why-choose-breeze", "meet-the-hvac-experts", "contact-us"] : ["why-choose-breeze", "going-green", "careers", "contact-us"];
   const relatedLabels: Record<string, string> = { "energy-audits": "Energy audits", "why-choose-breeze": "Why Choose Breeze", "meet-the-hvac-experts": "Meet the HVAC experts", "going-green": "Going green", careers: "Careers", "contact-us": "Contact us" };
+  const serviceAction = document.pageId === "comfort-club" ? { label: "Join Comfort Club", placement: "club_inquiry" }
+    : document.pageId === "indoor-quality" ? { label: "Schedule Your Indoor Air Quality Assessment", placement: "iaq_request" }
+    : null;
   return <>
     <PageHero title={t(c, "heading")} eyebrow={t(c, "eyebrow")} tagline={t(c, "tagline")} icon={definition.icon} image={heroImage} parallax={definition.family === "article"} />
     {definition.family === "careers" ? <CareersContent content={c} /> : <section className="service-page-section-1"><div className="service-page-layout-1">
@@ -48,7 +51,11 @@ export default function ContentPageView({ document, site, services = [], offerSl
       {c.schedule && <div className="service-page-callouts">
         <div className="service-page-card-2"><div className="service-page-layout-2"><span className="service-page-badge-1"><Icon name="calendar" className="service-page-icon-1" /></span><div>
           <h3 className="service-page-heading-1">{site.sharedCopy.service.scheduleHeading}</h3><p className="service-page-copy-1">{contactText(t(c, "schedule"))}</p>
-          <div className="service-page-layout-3"><a href={site.phoneHref} className="service-page-button-1"><Icon name="phone" className="service-page-icon-2" />{site.phone}</a><Link href="/contact-us" className="service-page-button-2">{site.sharedCopy.service.requestLabel}</Link></div>
+          {serviceAction && <p className="service-page-copy-1">{document.pageId === "comfort-club" ? "Mention Comfort Club in your request. Breeze will follow up to discuss the plan and next steps." : "Mention indoor air quality in your request. Breeze will follow up to arrange an assessment."}</p>}
+          <div className="service-page-layout-3">
+            <a href={site.phoneHref} className="service-page-button-1"><Icon name="phone" className="service-page-icon-2" />{site.phone}</a>
+            <Link href={serviceAction ? "/contact-us#service-form" : "/contact-us"} className="service-page-button-2" data-breeze-placement={serviceAction?.placement}>{serviceAction?.label ?? site.sharedCopy.service.requestLabel}</Link>
+          </div>
         </div></div></div>
         <div className="service-page-card-3"><span className="service-page-badge-3"><Icon name="bolt" className="service-page-icon-4" /></span><h3 className="service-page-heading-3">{site.sharedCopy.service.emergencyHeading}</h3><p className="service-page-copy-2">{site.sharedCopy.service.emergencyBody}</p><Link href="/emergency" className="service-page-link-2">{site.sharedCopy.service.emergencyLinkLabel}<Icon name="arrow" className="service-page-icon-5" /></Link></div>
       </div>}
